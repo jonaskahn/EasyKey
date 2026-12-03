@@ -241,8 +241,7 @@ public enum VietnameseCharacters {
         for (base, rows) in lowerVowels {
             for row in rows {
                 for (markIndex, char) in row.enumerated() where markIndex > 0 {
-                    guard let mark = DiacriticalMark(rawValue: markIndex) else { continue }
-                    guard validMarks[base]?.contains(mark) == true else { continue }
+                    guard let mark = DiacriticalMark(rawValue: markIndex), validMarks[base]?.contains(mark) == true else { continue }
                     map[char] = mark
                 }
             }

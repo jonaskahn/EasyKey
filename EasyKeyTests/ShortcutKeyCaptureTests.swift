@@ -27,8 +27,7 @@ final class ShortcutKeyCaptureTests: XCTestCase {
             charactersIgnoringModifiers: "a",
             isARepeat: false,
             keyCode: 0
-        )
-        else {
+        ) else {
             XCTFail("Could not create event")
             return
         }
@@ -55,8 +54,7 @@ final class ShortcutKeyCaptureTests: XCTestCase {
             charactersIgnoringModifiers: "a",
             isARepeat: false,
             keyCode: 0
-        )
-        else {
+        ) else {
             XCTFail("Could not create event")
             return
         }
@@ -81,8 +79,7 @@ final class ShortcutKeyCaptureTests: XCTestCase {
             charactersIgnoringModifiers: "b",
             isARepeat: false,
             keyCode: 11
-        )
-        else {
+        ) else {
             XCTFail("Could not create event")
             return
         }
@@ -110,8 +107,7 @@ final class ShortcutKeyCaptureTests: XCTestCase {
             charactersIgnoringModifiers: "\u{1B}",
             isARepeat: false,
             keyCode: 53
-        )
-        else {
+        ) else {
             XCTFail("Could not create event")
             return
         }
@@ -138,8 +134,7 @@ final class ShortcutKeyCaptureTests: XCTestCase {
             charactersIgnoringModifiers: "x",
             isARepeat: false,
             keyCode: 7
-        )
-        else {
+        ) else {
             XCTFail("Could not create event")
             return
         }
@@ -165,8 +160,7 @@ final class ShortcutKeyCaptureTests: XCTestCase {
             charactersIgnoringModifiers: "z",
             isARepeat: false,
             keyCode: 6
-        )
-        else {
+        ) else {
             XCTFail("Could not create event")
             return
         }
@@ -197,8 +191,7 @@ final class ShortcutKeyCaptureTests: XCTestCase {
             charactersIgnoringModifiers: "a",
             isARepeat: false,
             keyCode: 0
-        )
-        else {
+        ) else {
             XCTFail("Could not create event")
             return
         }
@@ -223,8 +216,7 @@ final class ShortcutKeyCaptureTests: XCTestCase {
             charactersIgnoringModifiers: "s",
             isARepeat: false,
             keyCode: 1
-        )
-        else {
+        ) else {
             XCTFail("Could not create event")
             return
         }

@@ -163,8 +163,7 @@ final class TranslationModel: ObservableObject {
             sourceLanguage: sourceLanguage,
             targetLanguage: targetLanguage,
             providerID: providerID
-        )
-        else {
+        ) else {
             return
         }
 

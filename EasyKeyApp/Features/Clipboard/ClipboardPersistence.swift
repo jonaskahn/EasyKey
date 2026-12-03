@@ -181,8 +181,7 @@ actor ClipboardPersistence {
         guard let files = try? FileManager.default.contentsOfDirectory(
             at: payloadDirectory,
             includingPropertiesForKeys: nil
-        )
-        else { return }
+        ) else { return }
         let keep = Set(referenced.map { payloadURL(for: $0).lastPathComponent })
         for file in files where !keep.contains(file.lastPathComponent) {
             try? FileManager.default.removeItem(at: file)

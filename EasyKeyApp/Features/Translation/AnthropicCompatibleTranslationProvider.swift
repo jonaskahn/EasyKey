@@ -38,13 +38,7 @@ struct AnthropicCompatibleTranslationProvider: TranslationProviding, Translation
     }
 
     nonisolated func translate(_ request: TranslationRequest) async throws -> TranslationResponse {
-        guard let endpoint else {
-            throw EasyEngineCore.TranslationError.providerUnavailable(provider: providerID, httpStatus: nil)
-        }
-        guard await endpoint.validateHostSafety(resolver: hostResolver) else {
-            throw EasyEngineCore.TranslationError.providerUnavailable(provider: providerID, httpStatus: nil)
-        }
-        guard Self.isValidModelIdentifier(modelIdentifier) else {
+        guard let endpoint, await endpoint.validateHostSafety(resolver: hostResolver), Self.isValidModelIdentifier(modelIdentifier) else {
             throw EasyEngineCore.TranslationError.providerUnavailable(provider: providerID, httpStatus: nil)
         }
 
@@ -180,10 +174,7 @@ struct AnthropicCompatibleTranslationProvider: TranslationProviding, Translation
     }
 
     private static func validate(response: URLResponse, data: Data, providerID: TranslationProviderID) throws {
-        guard let httpResponse = response as? HTTPURLResponse else {
-            throw EasyEngineCore.TranslationError.invalidResponse(provider: providerID)
-        }
-        guard data.count <= maxResponseBytes else {
+        guard let httpResponse = response as? HTTPURLResponse, data.count <= maxResponseBytes else {
             throw EasyEngineCore.TranslationError.invalidResponse(provider: providerID)
         }
         guard httpResponse.statusCode == 200 else {

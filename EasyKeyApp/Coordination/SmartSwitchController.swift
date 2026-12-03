@@ -174,10 +174,9 @@ final class SmartSwitchController {
         )
         defer { lastSmartSwitchSyncedChoice = choice }
 
-        guard !isApplyingSmartSwitch else { return }
-        guard settings.smartSwitch.enabled else { return }
-        guard let previous = lastSmartSwitchSyncedChoice, previous != choice else { return }
-        guard let application = resolveMonitoredApplication(frontmost: frontmost) else { return }
+        guard !isApplyingSmartSwitch, settings.smartSwitch.enabled, let previous = lastSmartSwitchSyncedChoice, previous != choice,
+              let application = resolveMonitoredApplication(frontmost: frontmost)
+        else { return }
         if let bundleIdentifier = application.bundleIdentifier,
            settings.compatibility.ignoredApplicationBundleIdentifiers.contains(bundleIdentifier) {
             return

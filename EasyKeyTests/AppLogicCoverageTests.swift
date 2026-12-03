@@ -1988,8 +1988,8 @@ private var appLogicSampleRequest: TranslationRequest {
 
 // MARK: - AppleTranslationSessionBridge.swift (macOS 15+ host)
 
+@available(macOS 26.4, *)
 extension AppLogicCoverageTests {
-    @available(macOS 26.4, *)
     func testAppleTranslationSessionBridge_AttachWithDefaultSleep_CancellationCompletesAttach() async {
         let bridge = AppleTranslationSessionBridge()
         let session = TranslationSession(installedSource: Locale.Language(identifier: "en"), target: Locale.Language(identifier: "vi"))
@@ -2004,7 +2004,6 @@ extension AppLogicCoverageTests {
         await attachTask.value
     }
 
-    @available(macOS 26.4, *)
     func testAppleTranslationSessionBridge_TranslateWithNoDeliveredSession_RequestsConfigurationAndThrows() async throws {
         let bridge = AppleTranslationSessionBridge()
 

@@ -108,8 +108,7 @@ enum LiveConfidence {
 
     private static func isModifierKey(_ character: Character) -> Bool {
         let lower = Character(character.lowercased())
-        guard !telexModifierKeys.contains(lower) else { return true }
-        guard VietnameseCharacters.toneNumberKeys[character] == nil else { return true }
+        guard !telexModifierKeys.contains(lower), VietnameseCharacters.toneNumberKeys[character] == nil else { return true }
         return VietnameseCharacters.diacriticNumberKeys[character] != nil
     }
 }

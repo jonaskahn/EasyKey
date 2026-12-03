@@ -265,6 +265,7 @@ jobs:
           - shard: ui-2
             filter: >-
               -only-testing:EasyKeyUITests/SettingsInteractionTests
+              -skip-testing:EasyKeyUITests/SettingsInteractionTests/testInputBackendPickerExistsAndSelectsNative
               -skip-testing:EasyKeyUITests/SettingsInteractionTests/testEncodingTypeInPreviewField
               -skip-testing:EasyKeyUITests/SettingsInteractionTests/testMacroSettingsSearchTyping
           - shard: ui-3
@@ -275,6 +276,7 @@ jobs:
             filter: >-
               -only-testing:EasyKeyUITests/OnboardingCoverageTests
               -only-testing:EasyKeyUITests/SettingsAccessibilityTests
+              -skip-testing:EasyKeyUITests/OnboardingCoverageTests/testOnboardingNativeBackendHidesAccessibilityGrant
               -skip-testing:EasyKeyUITests/OnboardingCoverageTests/testOnboardingAccessibilityStepHasGrantButton
               -skip-testing:EasyKeyUITests/OnboardingCoverageTests/testOnboardingBackButtonReturnsToWelcome
               -skip-testing:EasyKeyUITests/OnboardingCoverageTests/testOnboardingContinueToAccessibilityStep
@@ -312,12 +314,14 @@ jobs:
               -only-testing:EasyKeyUITests/OnboardingCoverageTests/testOnboardingTypingMethodStepHasPickers
               -only-testing:EasyKeyUITests/SettingsCoverageTests/testTranslationSettingsAppleLanguageSettingsExists
               -only-testing:EasyKeyUITests/SettingsInteractionTests/testEncodingTypeInPreviewField
+              -only-testing:EasyKeyUITests/SettingsInteractionTests/testInputBackendPickerExistsAndSelectsNative
               -only-testing:EasyKeyUITests/SettingsInteractionTests/testMacroSettingsSearchTyping
               -only-testing:EasyKeyUITests/SettingsNavigationTests/testSidebarToggleHidesAndShows
               -only-testing:EasyKeyUITests/SettingsWorkflowTests/testAboutShowsOpenSourceLicenses
               -only-testing:EasyKeyUITests/SettingsWorkflowTests/testOnboardingAccessibilityStepShowsGrantButton
               -only-testing:EasyKeyUITests/SettingsWorkflowTests/testOnboardingStepThroughAllPages
               -only-testing:EasyKeyUITests/SettingsWorkflowTests/testTranslationSettingsExpandsProviderBeforeConfiguringCredentials
+              -only-testing:EasyKeyUITests/OnboardingCoverageTests/testOnboardingNativeBackendHidesAccessibilityGrant
               -only-testing:EasyKeyTests/AppLogicCoverageTests/testAppleTranslationSessionBridge_AttachWithDefaultSleep_CancellationCompletesAttach
               -only-testing:EasyKeyTests/AppLogicCoverageTests/testAppleTranslationSessionBridge_TranslateWithNoDeliveredSession_RequestsConfigurationAndThrows
               -only-testing:EasyKeyTests/ViewRenderingCoverageTests/testAboutSettingsView_OpenLicensesButton_PresentsSheet

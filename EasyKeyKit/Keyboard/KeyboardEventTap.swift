@@ -42,8 +42,7 @@ final class KeyboardEventTap {
             eventsOfInterest: eventMask,
             callback: keyboardEventTapCallback,
             userInfo: context
-        ), let runLoopSource = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
-        else {
+        ), let runLoopSource = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0) else {
             AppLog.error(.keyboard, "CGEvent.tapCreate or run-loop source creation failed")
             return false
         }

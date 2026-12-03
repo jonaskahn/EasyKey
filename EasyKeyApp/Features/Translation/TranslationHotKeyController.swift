@@ -150,8 +150,9 @@ final class CarbonTranslationHotKeyRegistrar: TranslationHotKeyRegistering {
         identity: TranslationHotKeyIdentity,
         handler: @escaping @MainActor () -> Void
     ) -> Bool {
-        guard !isShutdown, identity.signature == TranslationHotKeyController.carbonSignature else { return false }
-        guard installEventHandlerIfNeeded() else { return false }
+        guard !isShutdown, identity.signature == TranslationHotKeyController.carbonSignature,
+              installEventHandlerIfNeeded()
+        else { return false }
 
         var reference: EventHotKeyRef?
         let hotKeyID = EventHotKeyID(signature: identity.signature, id: identity.identifier)

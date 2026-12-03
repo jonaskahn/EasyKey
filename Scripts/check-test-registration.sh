@@ -75,9 +75,13 @@ for sid in source_ids:
     if not ref_id:
         continue
     fr = parse_key_value(file_refs.get(ref_id.group(1), ""))
-    path = fr.get("path")
+    path = fr.get("path", "").strip('"')
+    if fr.get("sourceTree") == "SOURCE_ROOT" and not path.startswith(test_dir + "/"):
+        continue
+    if path.startswith(test_dir + "/"):
+        path = path[len(test_dir) + 1:]
     if path and path.endswith(".swift"):
-        names.add(path.strip('"'))
+        names.add(path)
 
 print("\n".join(sorted(names)))
 PYEOF

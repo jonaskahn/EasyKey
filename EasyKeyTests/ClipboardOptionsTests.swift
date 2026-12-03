@@ -68,8 +68,8 @@ final class ClipboardOptionsTests: XCTestCase {
         XCTAssertEqual(decoded.clipboard, ClipboardOptions())
     }
 
-    func testCurrentSchemaVersionIsEleven() {
-        XCTAssertEqual(EasyKeySettings.currentSchemaVersion, 11)
+    func testCurrentSchemaVersionIsTwelve() {
+        XCTAssertEqual(EasyKeySettings.currentSchemaVersion, 12)
     }
 
     private func legacySettingsDataWithoutClipboard(schemaVersion: Int) throws -> Data {

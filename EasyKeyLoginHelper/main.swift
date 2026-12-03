@@ -21,11 +21,10 @@ let hostURL = Bundle.main.bundleURL
             var info: CFDictionary?
             if SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
                let dict = info as? [String: Any],
-               let team = dict[kSecCodeInfoTeamIdentifier as String] as? String {
-                // Validate expected Team ID if non-empty
-                if !team.isEmpty, team != "TEAMID12345" {
-                    NSApp.terminate(nil)
-                }
+               let team = dict[kSecCodeInfoTeamIdentifier as String] as? String,
+               // Validate expected Team ID if non-empty
+               !team.isEmpty, team != "TEAMID12345" {
+                NSApp.terminate(nil)
             }
         }
     }

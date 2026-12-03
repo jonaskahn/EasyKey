@@ -99,10 +99,7 @@ struct DeepLTranslationProvider: TranslationProviding {
         urlRequest.timeoutInterval = Self.requestTimeout
 
         let (data, response) = try await perform(urlRequest)
-        guard let httpResponse = response as? HTTPURLResponse else {
-            throw EasyEngineCore.TranslationError.invalidResponse(provider: .deepL)
-        }
-        guard data.count <= Self.maxResponseBytes else {
+        guard let httpResponse = response as? HTTPURLResponse, data.count <= Self.maxResponseBytes else {
             throw EasyEngineCore.TranslationError.invalidResponse(provider: .deepL)
         }
         if httpResponse.statusCode == 200 {

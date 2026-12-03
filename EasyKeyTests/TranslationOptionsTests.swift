@@ -127,8 +127,8 @@ final class TranslationOptionsTests: XCTestCase {
         XCTAssertEqual(EasyKeySettings.defaults.translation, TranslationOptions())
     }
 
-    func testCurrentSchemaVersion_IsEleven() {
-        XCTAssertEqual(EasyKeySettings.currentSchemaVersion, 11)
+    func testCurrentSchemaVersion_IsTwelve() {
+        XCTAssertEqual(EasyKeySettings.currentSchemaVersion, 12)
     }
 
     func testLegacySettingsWithoutTranslationKey_DecodeWithDefaultsAndPreserveOthers() throws {

@@ -260,8 +260,7 @@ final class KeyboardInputPipeline {
             physicalKeyCode: keyCode,
             useSelectionReplacement: isSpotlight,
             breakAutocomplete: inChromiumAddressBar
-        )
-        else {
+        ) else {
             resetSession()
             return .passed
         }
@@ -293,8 +292,7 @@ final class KeyboardInputPipeline {
                     count: count,
                     isSpotlight: isSpotlight,
                     inChromiumAddressBar: inChromiumAddressBar
-                )
-                else { return false }
+                ) else { return false }
             case let .insert(text):
                 guard applyInsert(proxy: proxy, text: text) else { return false }
             case let .replaceBackward(deleteCount, insert):
@@ -410,8 +408,7 @@ final class KeyboardInputPipeline {
         guard let rule = AppCompatibility.rule(
             for: activeBundleIdentifier,
             compatibilityModeApplicationBundleIdentifiers: settings.compatibility.compatibilityModeApplicationBundleIdentifiers
-        ), rule.workarounds.contains(.chromium)
-        else { return false }
+        ), rule.workarounds.contains(.chromium) else { return false }
         return chromiumResolver.resolve()
     }
 

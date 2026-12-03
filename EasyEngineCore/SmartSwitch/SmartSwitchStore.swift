@@ -145,8 +145,7 @@ public final class SmartSwitchStore {
         now: Date = Date()
     ) throws -> Bool {
         guard let key = application.stableKey else { throw SmartSwitchStoreError.missingApplicationIdentity }
-        guard var preference = preferencesByKey[key] else { return false }
-        guard preference.choice != choice else { return false }
+        guard var preference = preferencesByKey[key], preference.choice != choice else { return false }
         preference.choice = choice
         preference.lastUsedAt = now
         var candidate = preferencesByKey

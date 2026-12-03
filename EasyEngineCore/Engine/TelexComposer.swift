@@ -335,8 +335,7 @@ public enum TelexComposer {
 
             let nucleusStart = hasValidFinal ? atoms.count - final.count - 1 : lastVowelIndex
             for index in stride(from: nucleusStart, through: 0, by: -1) {
-                guard index >= 0, index < atoms.count else { break }
-                guard VietnameseCharacters.isVowel(atoms[index].base) else { break }
+                guard index >= 0, index < atoms.count, VietnameseCharacters.isVowel(atoms[index].base) else { break }
                 switch atoms[index].base {
                 case "a" where atoms[index].mark == .none:
                     atoms[index].mark = .breve
@@ -400,8 +399,7 @@ public enum TelexComposer {
             (rendered == "thươ" && tone == .hook)
                 || (rendered == "hươ" && tone == .none)
                 || (rendered == "khươ" && tone == .none)
-        guard shouldUseUHorn else { return }
-        guard let index = atoms.firstIndex(where: { $0.hasBase("u") && $0.mark == .horn }) else { return }
+        guard shouldUseUHorn, let index = atoms.firstIndex(where: { $0.hasBase("u") && $0.mark == .horn }) else { return }
         atoms[index].mark = .none
     }
 

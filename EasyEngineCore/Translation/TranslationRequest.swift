@@ -22,9 +22,7 @@ public struct TranslationRequest: Equatable, Sendable {
         providerID: TranslationProviderID
     ) {
         let trimmed = sourceText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return nil }
-        guard sourceText.count <= Self.maximumSourceTextLength else { return nil }
-        guard providerID != .automatic else { return nil }
+        guard !trimmed.isEmpty, sourceText.count <= Self.maximumSourceTextLength, providerID != .automatic else { return nil }
         if let sourceLanguage, sourceLanguage == targetLanguage {
             return nil
         }

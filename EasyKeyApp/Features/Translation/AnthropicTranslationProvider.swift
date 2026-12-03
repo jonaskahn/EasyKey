@@ -172,10 +172,7 @@ struct AnthropicTranslationProvider: TranslationProviding {
     }
 
     private static func validate(response: URLResponse, data: Data) throws {
-        guard let httpResponse = response as? HTTPURLResponse else {
-            throw EasyEngineCore.TranslationError.invalidResponse(provider: .anthropic)
-        }
-        guard data.count <= maxResponseBytes else {
+        guard let httpResponse = response as? HTTPURLResponse, data.count <= maxResponseBytes else {
             throw EasyEngineCore.TranslationError.invalidResponse(provider: .anthropic)
         }
         guard httpResponse.statusCode == 200 else {

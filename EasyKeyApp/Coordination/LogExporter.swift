@@ -85,9 +85,9 @@ enum LogExporter {
         var recentLines: [String] = []
         var count = 0
         for entry in entries {
-            guard let logEntry = entry as? OSLogEntryLog else { continue }
-            guard logEntry.subsystem == AppLog.subsystem else { continue }
-            guard allowedCategories.contains(logEntry.category) else { continue }
+            guard let logEntry = entry as? OSLogEntryLog, logEntry.subsystem == AppLog.subsystem,
+                  allowedCategories.contains(logEntry.category)
+            else { continue }
 
             let timestamp = ISO8601DateFormatter().string(from: logEntry.date)
             let sanitizedMessage = redact(logEntry.composedMessage)

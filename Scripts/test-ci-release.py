@@ -306,6 +306,54 @@ if args[:2] == ['release','view']:
         self.assertEqual(self.run_release("missing", success=False), [])
 
 
+class TestRegistrationGuardTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="easykey-registration-test-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        (self.root / "Scripts").mkdir()
+        shutil.copy2(ROOT / "Scripts/check-test-registration.sh", self.root / "Scripts")
+        (self.root / "EasyKey.xcodeproj").mkdir()
+        self.project = self.root / "EasyKey.xcodeproj/project.pbxproj"
+        shutil.copy2(ROOT / "EasyKey.xcodeproj/project.pbxproj", self.project)
+        for directory in ("EasyKeyTests", "EasyKeyUITests"):
+            shutil.copytree(ROOT / directory, self.root / directory)
+        subprocess.run(["git", "init", "--quiet", str(self.root)], check=True)
+        subprocess.run(["git", "add", "EasyKeyTests", "EasyKeyUITests"], cwd=self.root, check=True)
+
+    def check(self, *, success=True):
+        result = subprocess.run(
+            [str(self.root / "Scripts/check-test-registration.sh")],
+            cwd=self.root, capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
+
+    def test_quoted_source_root_and_group_relative_paths_are_registered(self):
+        self.check()
+
+    def test_unquoted_source_root_path_is_registered(self):
+        content = self.project.read_text()
+        self.project.write_text(content.replace(
+            'path = "EasyKeyTests/InputMethodSessionTests.swift";',
+            'path = EasyKeyTests/InputMethodSessionTests.swift;',
+        ))
+        self.check()
+
+    def test_tracked_test_missing_from_sources_phase_is_rejected(self):
+        content = self.project.read_text()
+        self.project.write_text(content.replace(
+            '\t\t\t\t33484E4ABA40F24DBB09A1B4 /* InputMethodSessionTests.swift in Sources */,\n', "",
+        ))
+        self.check(success=False)
+
+    def test_registered_test_not_tracked_in_git_is_rejected(self):
+        subprocess.run(
+            ["git", "rm", "--cached", "EasyKeyTests/InputMethodSessionTests.swift"],
+            cwd=self.root, check=True, capture_output=True,
+        )
+        self.check(success=False)
+
+
 class CIConfigGuardTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="easykey-config-test-")

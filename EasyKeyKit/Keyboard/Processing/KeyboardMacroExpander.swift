@@ -75,8 +75,7 @@ struct MacroExpander {
             $0.isEnabled
                 && $0.category.matches(language)
                 && $0.trigger.compare(trigger, options: .caseInsensitive) == .orderedSame
-        })
-        else {
+        }) else {
             AppLog.keyboardDebug("macro delimiter matched=false buffered=\(trigger.count) language=\(language)")
             return nil
         }

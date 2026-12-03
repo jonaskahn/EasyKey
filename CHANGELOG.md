@@ -1,10 +1,22 @@
 # Changelog
 
-_Last reviewed: 2026-10-19_
+_Last reviewed: 2026-12-03_
 
 Notable changes to EasyKey. Format follows Keep a Changelog; versioning follows Semantic Versioning. EasyKey requires macOS 14.0 or later; tested OS and Mac minimums are owned by [platform compatibility](docs/reference.md#platform-compatibility) in the compact reference. Supported report scope for a given version is in [SECURITY.md](SECURITY.md). How a version is built and published is in [CONTRIBUTING.md](CONTRIBUTING.md) and [engineering](docs/engineering.md#release).
 
 ## [Unreleased]
+
+## [0.2.0] - 2026-12-03
+
+**Added**
+
+- Optional native macOS input method (IME) backend, with setup controls in typing settings and onboarding.
+
+**Fixed**
+
+- CI test registration now recognizes quoted, project-root-relative source paths.
+- Schema-version assertions match settings schema 12, and the translation accessibility audit waits for its provider controls to load.
+- Formatting matches the current SwiftFormat rules; native-backend click tests run in the existing non-blocking hosted-runner shard.
 
 ## [0.1.0] - 2026-10-19
 

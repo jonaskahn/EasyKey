@@ -49,12 +49,12 @@ final class SystemAccessibilitySelectedTextAccess: AccessibilitySelectedTextAcce
         let systemWide = AXUIElementCreateSystemWide()
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(
-            systemWide,
-            kAXFocusedUIElementAttribute as CFString,
-            &value
-        ) == .success,
-            let value,
-            CFGetTypeID(value) == AXUIElementGetTypeID()
+                  systemWide,
+                  kAXFocusedUIElementAttribute as CFString,
+                  &value
+              ) == .success,
+              let value,
+              CFGetTypeID(value) == AXUIElementGetTypeID()
         else {
             return nil
         }
@@ -101,9 +101,9 @@ struct AccessibilitySelectedTextReader: SelectedTextReading {
 
     func readSelectedText() -> SelectedTextReadResult {
         guard access.isProcessTrusted else { return .permissionDenied }
-        guard let element = access.focusedElement() else { return .inaccessible }
-
-        guard case let .value(role) = access.stringAttribute(kAXRoleAttribute as String, of: element) else {
+        guard let element = access.focusedElement(),
+              case let .value(role) = access.stringAttribute(kAXRoleAttribute as String, of: element)
+        else {
             return .inaccessible
         }
         guard Self.supportedRoles.contains(role) else { return .unsupportedRole }
@@ -196,10 +196,9 @@ final class SelectedTextCaptureCoordinator {
     }
 
     private func captureViaSimulatedCopy() -> String? {
-        guard let simulatedCopy else { return nil }
-        guard let text = simulatedCopy.copySelection(from: previousApplication) else { return nil }
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-        guard text.count <= maximumLength else { return nil }
+        guard let simulatedCopy, let text = simulatedCopy.copySelection(from: previousApplication),
+              !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, text.count <= maximumLength
+        else { return nil }
         return text
     }
 }

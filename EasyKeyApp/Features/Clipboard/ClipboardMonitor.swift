@@ -107,8 +107,7 @@ final class ClipboardMonitor {
             source: source,
             now: now(),
             capturedKinds: options.capturedKinds
-        )
-        else {
+        ) else {
             observedChangeCount = current
             return
         }

@@ -81,10 +81,7 @@ struct GoogleTranslationProvider: TranslationProviding {
         urlRequest.setValue(trimmed, forHTTPHeaderField: "x-goog-api-key")
 
         let (data, response) = try await perform(urlRequest)
-        guard let httpResponse = response as? HTTPURLResponse else {
-            throw EasyEngineCore.TranslationError.invalidResponse(provider: .google)
-        }
-        guard data.count <= Self.maxResponseBytes else {
+        guard let httpResponse = response as? HTTPURLResponse, data.count <= Self.maxResponseBytes else {
             throw EasyEngineCore.TranslationError.invalidResponse(provider: .google)
         }
 

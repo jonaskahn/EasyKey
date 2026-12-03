@@ -219,8 +219,7 @@ public final class MacroStore {
     public func expansion(for typedTrigger: String, autoCapitalize: Bool) -> String? {
         guard let macro = macros.first(where: {
             $0.isEnabled && $0.trigger.compare(typedTrigger, options: .caseInsensitive) == .orderedSame
-        })
-        else {
+        }) else {
             return nil
         }
         return autoCapitalize ? Self.matchCapitalization(of: typedTrigger, in: macro.expansion) : macro.expansion

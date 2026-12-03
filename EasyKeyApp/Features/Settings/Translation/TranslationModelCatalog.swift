@@ -38,8 +38,7 @@ struct LiveTranslationModelCatalog: TranslationModelCatalogProviding {
             guard let request = makeRequest(
                 url: "https://api.openai.com/v1/models",
                 headers: ["Authorization": "Bearer \(key)"]
-            )
-            else { throw .malformedResponse }
+            ) else { throw .malformedResponse }
             return try await fetchOpenAICompatibleModels(request: request)
 
         case .anthropic:
@@ -54,8 +53,7 @@ struct LiveTranslationModelCatalog: TranslationModelCatalogProviding {
             guard let request = makeRequest(
                 url: "https://openrouter.ai/api/v1/models",
                 headers: [:]
-            )
-            else { throw .malformedResponse }
+            ) else { throw .malformedResponse }
             return try await fetchOpenAICompatibleModels(
                 request: request,
                 maximumResponseBytes: 1_048_576
@@ -66,8 +64,7 @@ struct LiveTranslationModelCatalog: TranslationModelCatalogProviding {
             guard let request = makeRequest(
                 url: "https://api.groq.com/openai/v1/models",
                 headers: ["Authorization": "Bearer \(key)"]
-            )
-            else { throw .malformedResponse }
+            ) else { throw .malformedResponse }
             return try await fetchOpenAICompatibleModels(request: request)
 
         case .automatic, .apple, .deepL, .google, .openAICompatible, .anthropicCompatible:
@@ -208,8 +205,7 @@ struct LiveTranslationModelCatalog: TranslationModelCatalogProviding {
         guard let request = makeRequest(
             url: "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",
             headers: ["x-goog-api-key": apiKey]
-        )
-        else { throw .malformedResponse }
+        ) else { throw .malformedResponse }
         let data = try await perform(request)
         struct ListResponse: Decodable {
             struct Item: Decodable {

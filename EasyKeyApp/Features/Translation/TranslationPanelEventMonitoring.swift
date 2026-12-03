@@ -48,8 +48,7 @@ final class SystemTranslationPanelEventMonitor: TranslationPanelEventMonitoring 
                 }
                 return handler(localEvent) ? nil : event
             }
-        )
-        else {
+        ) else {
             return nil
         }
         return TranslationPanelMonitorRegistration { NSEvent.removeMonitor(monitor) }
@@ -59,8 +58,7 @@ final class SystemTranslationPanelEventMonitor: TranslationPanelEventMonitoring 
         guard let monitor = NSEvent.addGlobalMonitorForEvents(
             matching: [.leftMouseDown, .rightMouseDown],
             handler: { _ in handler() }
-        )
-        else {
+        ) else {
             return nil
         }
         return TranslationPanelMonitorRegistration { NSEvent.removeMonitor(monitor) }

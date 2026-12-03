@@ -58,10 +58,9 @@ enum VietnameseOrthography {
 
     static func isValidSyllable(_ text: String) -> Bool {
         let stripped = stripAllMarksAndTones(text).lowercased()
-        guard let syllable = Syllable.parse(stripped) else { return false }
-
-        guard onsets.contains(syllable.onset) else { return false }
-        guard syllable.final.isEmpty || finals.contains(syllable.final) else { return false }
+        guard let syllable = Syllable.parse(stripped), onsets.contains(syllable.onset),
+              syllable.final.isEmpty || finals.contains(syllable.final)
+        else { return false }
 
         let markedNucleus = composedNucleus(of: text, syllable: syllable)
         let plainNucleus = syllable.nucleus

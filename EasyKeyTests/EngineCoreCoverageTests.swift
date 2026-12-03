@@ -772,17 +772,17 @@ final class EngineCoreCoverageTests: XCTestCase {
     }
 
     func testSystemOptions_Legacy420DecodesAsMedium() throws {
-        let json = """
+        let json = try XCTUnwrap("""
         {"menuPopoverWidth": 420}
-        """.data(using: .utf8)!
+        """.data(using: .utf8))
         let decoded = try JSONDecoder().decode(SystemOptions.self, from: json)
         XCTAssertEqual(decoded.menuPopoverWidth, .medium)
     }
 
     func testSystemOptions_Legacy640DecodesAsExtraLarge() throws {
-        let json = """
+        let json = try XCTUnwrap("""
         {"menuPopoverWidth": 640}
-        """.data(using: .utf8)!
+        """.data(using: .utf8))
         let decoded = try JSONDecoder().decode(SystemOptions.self, from: json)
         XCTAssertEqual(decoded.menuPopoverWidth, .extraLarge)
     }
@@ -796,10 +796,10 @@ final class EngineCoreCoverageTests: XCTestCase {
         }
     }
 
-    func testSystemOptions_InvalidMenuPopoverWidthThrows() {
-        let json = """
+    func testSystemOptions_InvalidMenuPopoverWidthThrows() throws {
+        let json = try XCTUnwrap("""
         {"menuPopoverWidth": 999}
-        """.data(using: .utf8)!
+        """.data(using: .utf8))
         XCTAssertThrowsError(try JSONDecoder().decode(SystemOptions.self, from: json))
     }
 

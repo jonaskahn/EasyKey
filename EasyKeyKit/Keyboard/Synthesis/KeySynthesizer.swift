@@ -104,8 +104,7 @@ public final class KeySynthesizer {
             keyCode: KeyboardKeyCode.leftArrow,
             modifiers: .maskShift,
             count: count
-        )
-        else { return false }
+        ) else { return false }
         post(events, proxy: proxy)
         return true
     }
@@ -126,8 +125,7 @@ public final class KeySynthesizer {
                 keyCode: KeyboardKeyCode.leftArrow,
                 modifiers: .maskShift,
                 count: selectionCount
-            ), let insertionEvents = makeUnicodeEvents(normalizedText)
-            else { return .failed }
+            ), let insertionEvents = makeUnicodeEvents(normalizedText) else { return .failed }
             _ = prepareDeleteForSelection(deleteCount: deleteCount)
             post(selectionEvents, proxy: proxy)
             post(insertionEvents, proxy: proxy, encodedUnits: normalizedUnits)
@@ -209,11 +207,11 @@ public final class KeySynthesizer {
         if useSelectionReplacement {
             let selectionCount = macroExpansionSelectionCount(backspaceCount)
             guard let selectionEvents = makePhysicalKeyEvents(
-                keyCode: KeyboardKeyCode.leftArrow,
-                modifiers: .maskShift,
-                count: selectionCount
-            ), let insertionEvents = makeUnicodeEvents(normalizedText),
-            let delimiterEvents = makePhysicalKeyEvents(keyCode: physicalKeyCode, modifiers: [], count: 1)
+                      keyCode: KeyboardKeyCode.leftArrow,
+                      modifiers: .maskShift,
+                      count: selectionCount
+                  ), let insertionEvents = makeUnicodeEvents(normalizedText),
+                  let delimiterEvents = makePhysicalKeyEvents(keyCode: physicalKeyCode, modifiers: [], count: 1)
             else { return false }
             _ = prepareDeleteForSelection(deleteCount: backspaceCount)
             post(selectionEvents, proxy: proxy)

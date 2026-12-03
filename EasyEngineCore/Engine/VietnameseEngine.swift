@@ -295,10 +295,7 @@ public struct VietnameseEngine {
         if state.isEscaped {
             return composed
         }
-        guard configuration.spellCheck, composed != raw else {
-            return composed
-        }
-        guard !VietnameseOrthography.isValidWord(composed) else {
+        guard configuration.spellCheck, composed != raw, !VietnameseOrthography.isValidWord(composed) else {
             return composed
         }
         return configuration.autoRestoreKeys ? raw : composed

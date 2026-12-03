@@ -88,8 +88,7 @@ final class PasteboardWriter {
                     guard pasteboardItem.setString(
                         url.absoluteString,
                         forType: NSPasteboard.PasteboardType(PasteboardClassifier.fileURL)
-                    )
-                    else {
+                    ) else {
                         throw PasteboardWriteError.writeFailed
                     }
                 case let .data(typeIdentifier, payloadReference):
