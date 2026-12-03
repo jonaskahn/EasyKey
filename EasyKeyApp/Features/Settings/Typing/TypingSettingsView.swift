@@ -8,29 +8,38 @@ struct TypingSettingsView: View {
     @ObservedObject var coordinator: AppCoordinator
     @ObservedObject private var localization = LocalizationStore.shared
 
+    private var nativeMode: Bool {
+        settingsStore.settings.system.inputBackend == .nativeIME || !coordinator.inputCapabilities.allowsAccessibilityFeatures
+    }
+
     var body: some View {
         Form {
             Section {
-                Picker(selection: Binding(
-                    get: { settingsStore.settings.system.inputBackend },
-                    set: { backend in
-                        Task { await coordinator.setInputBackend(backend) }
-                    }
-                )) {
+                HStack(spacing: 20) {
                     ForEach(InputBackend.allCases, id: \.self) { backend in
-                        Text(localization.string(backend == .accessibility ? .backendAccessibility : .backendNative))
-                            .tag(backend)
+                        Toggle(isOn: Binding(
+                            get: { settingsStore.settings.system.inputBackend == backend },
+                            set: { selected in
+                                guard selected else { return }
+                                Task { await coordinator.setInputBackend(backend) }
+                            }
+                        )) {
+                            Text(localization.string(backend == .accessibility ? .backendAccessibility : .backendNative))
+                        }
+                        .toggleStyle(.checkbox)
+                        .accessibilityIdentifier("InputBackend-\(backend.rawValue)")
                     }
-                } label: {
-                    SettingsControlLabel(
-                        title: localization.string(.backendTitle),
-                        description: localization.string(.backendDescription)
-                    )
                 }
                 .disabled(coordinator.inputMethodManager.isTransitioning)
-                .accessibilityIdentifier("InputBackendPicker")
 
                 if settingsStore.settings.system.inputBackend == .nativeIME {
+                    settingToggle(
+                        .hideIMECompositionUnderline,
+                        description: .hideIMECompositionUnderlineDescription,
+                        isOn: setting(\.system.hideIMECompositionUnderline)
+                    )
+                    .toggleStyle(.checkbox)
+                    .accessibilityIdentifier("HideIMECompositionUnderline")
                     NativeInputMethodSetupView(coordinator: coordinator)
                 }
             } header: {
@@ -38,7 +47,10 @@ struct TypingSettingsView: View {
             }
 
             Section {
-                Picker(selection: setting(\.input.language)) {
+                Picker(selection: Binding(
+                    get: { nativeMode ? .vietnamese : settingsStore.settings.input.language },
+                    set: { coordinator.setLanguage($0) }
+                )) {
                     ForEach(InputLanguage.allCases, id: \.self) { language in
                         Text(localization.displayName(for: language)).tag(language)
                     }
@@ -47,6 +59,13 @@ struct TypingSettingsView: View {
                         title: localization.string(.typingLanguage),
                         description: localization.string(.typingLanguageDescription)
                     )
+                }
+                .disabled(nativeMode)
+                .accessibilityIdentifier("TypingLanguagePicker")
+                if nativeMode {
+                    Text(localization.string(.nativeVietnameseOnly))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
                 Picker(selection: setting(\.input.inputMethod)) {
                     ForEach(InputMethod.allCases, id: \.self) { method in

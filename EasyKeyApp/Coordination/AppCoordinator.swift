@@ -321,6 +321,9 @@ final class AppCoordinator: ObservableObject {
     }
 
     func setLanguage(_ language: InputLanguage) {
+        guard inputCapabilities.allowsAccessibilityFeatures,
+              settingsStore.settings.system.inputBackend == .accessibility
+        else { return }
         settingsStore.update { $0.input.language = language }
     }
 

@@ -167,6 +167,7 @@ extension AppCoordinator {
             // this mode; never leave one onscreen across a backend switch.
             statusItemController.closePopover()
         }
+        smartSwitchController.applyCapabilities(capabilities)
         translation.applyCapabilities(capabilities)
         clipboard.applyCapabilities(capabilities)
         applyDoubleCmdCBinding(capabilities)
@@ -174,23 +175,13 @@ extension AppCoordinator {
         statusItemController.refreshPopoverContent(coordinator: self)
     }
 
-    /// In IME mode the app icon becomes the language switch itself: no
-    /// popover, no permission prompt, no OS source change, no event tap.
-    /// Right-click keeps the context menu through the controller.
+    /// Native mode uses the app item as a settings launcher, never a language toggle.
     private func handleStatusItemLeftClick() {
         guard !inputCapabilities.allowsAccessibilityFeatures else {
             togglePopover()
             return
         }
-        if statusItemController.isPopoverShown {
-            statusItemController.closePopover()
-        }
-        let next: InputLanguage = settingsStore.settings.input.language == .vietnamese
-            ? .english
-            : .vietnamese
-        setLanguage(next)
-        // The separate IME process reads the settings file, so persist now.
-        Task { await settingsStore.saveNow() }
+        showSettings()
     }
 
     func applyDoubleCmdCBinding(_ capabilities: InputCapabilities) {
@@ -260,6 +251,12 @@ extension AppCoordinator {
             }
             if backendChanged {
                 applySavedBackendChange(settings.system.inputBackend)
+                // @Published fires before the store adopts the new backend.
+                // Reevaluate after willSet so a resumed Smart Switch can apply
+                // its saved choice through the guarded mutation entrypoints.
+                DispatchQueue.main.async { [weak self] in
+                    self?.smartSwitchController.reevaluateCurrentApplication()
+                }
             }
             if lastSettings == nil || delta.inputChanged {
                 macroStore.changeActiveEncoding(to: settings.input.encoding)
@@ -272,7 +269,7 @@ extension AppCoordinator {
                 configureLaunchAtLogin(enabled: settings.system.launchAtLogin)
             }
             smartSwitchController.rememberChoiceIfNeeded(from: settings)
-            if lastSmartSwitchEnabled != settings.smartSwitch.enabled {
+            if backendChanged || lastSmartSwitchEnabled != settings.smartSwitch.enabled {
                 lastSmartSwitchEnabled = settings.smartSwitch.enabled
                 smartSwitchController.reevaluateCurrentApplication(settings: settings)
             }
@@ -348,7 +345,8 @@ extension AppCoordinator {
         statusItemController.update(
             settings: settings,
             keyboardHealth: keyboardHealth,
-            keyboardPaused: keyboardPaused
+            keyboardPaused: keyboardPaused,
+            nativeMode: !inputCapabilities.allowsAccessibilityFeatures
         )
     }
 }

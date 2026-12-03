@@ -27,6 +27,10 @@ struct InputCapabilities: Equatable {
 
     /// Clipboard remains permission-free, but selection actions degrade to
     /// copy-only whenever paste synthesis would be required.
+    var allowsPerAppSettings: Bool {
+        allowsAccessibilityFeatures
+    }
+
     var allowsSyntheticPaste: Bool {
         allowsAccessibilityFeatures
     }

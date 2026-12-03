@@ -22,7 +22,7 @@ enum StatusMenuBuilder {
             keyboardPaused: Bool,
             accessibilityFeaturesAvailable: Bool = true
         ) {
-            self.language = language
+            self.language = accessibilityFeaturesAvailable ? language : .vietnamese
             self.inputMethod = inputMethod
             self.encoding = encoding
             self.currentApplicationName = currentApplicationName
@@ -39,6 +39,7 @@ enum StatusMenuBuilder {
         actions: Actions
     ) -> NSMenu {
         let menu = NSMenu()
+        menu.autoenablesItems = false
         addLanguageItems(to: menu, snapshot: snapshot, localization: localization, target: target, actions: actions)
         addInputOptions(to: menu, snapshot: snapshot, localization: localization, target: target, actions: actions)
         addKeyboardControlItems(to: menu, snapshot: snapshot, localization: localization, target: target, actions: actions)
@@ -69,6 +70,9 @@ enum StatusMenuBuilder {
             state: snapshot.language == .english,
             target: target
         ))
+        for item in menu.items {
+            item.isEnabled = snapshot.accessibilityFeaturesAvailable
+        }
         menu.addItem(.separator())
     }
 

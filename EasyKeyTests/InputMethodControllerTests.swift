@@ -1,3 +1,4 @@
+import AppKit
 import EasyEngineCore
 @testable import EasyKey
 import XCTest
@@ -6,6 +7,7 @@ import XCTest
 /// `IMKTextInput` session.
 @MainActor
 private final class RecordingClient: InputMethodTextClient {
+    var hideCompositionUnderline = false
     var bundleIdentifier: String?
     private(set) var mark = ""
     private(set) var committed = ""
@@ -49,6 +51,69 @@ final class InputMethodControllerTests: XCTestCase {
     private var temporaryDirectory: URL {
         FileManager.default.temporaryDirectory
             .appendingPathComponent("InputMethodControllerTests-\(UUID().uuidString)", isDirectory: true)
+    }
+
+    func testSavedEnglishAndLanguageReloadStillComposeVietnamese() async throws {
+        let directory = temporaryDirectory
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var settings = EasyKeySettings.defaults
+        settings.system.inputBackend = .nativeIME
+        settings.input.inputMethod = .telex
+        settings.input.language = .english
+        let (controller, reader) = try await makeController(settings: settings, in: directory)
+        let client = RecordingClient()
+        controller.activate(client: client)
+        for character in "vie" {
+            _ = controller.handle(KeyEvent(kind: .character(character)))
+        }
+        let repository = SettingsRepository(fileURL: directory.appendingPathComponent("settings.json"))
+        settings.input.language = .vietnamese
+        repository.update { $0 = settings }
+        await repository.saveNow()
+        reader.reload()
+        settings.input.language = .english
+        repository.update { $0 = settings }
+        await repository.saveNow()
+        reader.reload()
+        for character in "ejt" {
+            _ = controller.handle(KeyEvent(kind: .character(character)))
+        }
+        XCTAssertEqual(client.mark, "việt")
+        XCTAssertEqual(client.committed, "")
+        controller.commit()
+        XCTAssertEqual(client.committed, "việt")
+        XCTAssertEqual(reader.settings.input.language, .english)
+    }
+
+    func testMarkedTextAppearance() throws {
+        XCTAssertTrue(IMKTextClientAdapter.markedText("việt", hideUnderline: false) is String)
+        let styled = try XCTUnwrap(IMKTextClientAdapter.markedText("việt", hideUnderline: true) as? NSAttributedString)
+        XCTAssertEqual(styled.string, "việt")
+        XCTAssertEqual(styled.attribute(.underlineStyle, at: 0, effectiveRange: nil) as? Int, 0)
+    }
+
+    func testAppearanceChangeDoesNotCommitComposition() async throws {
+        let directory = temporaryDirectory
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var settings = EasyKeySettings.defaults
+        settings.system.inputBackend = .nativeIME
+        settings.input.inputMethod = .telex
+        let (controller, reader) = try await makeController(settings: settings, in: directory)
+        let client = RecordingClient()
+        controller.activate(client: client)
+        _ = controller.handle(KeyEvent(kind: .character("v")))
+        XCTAssertFalse(client.hideCompositionUnderline)
+        settings.system.hideIMECompositionUnderline = true
+        let repository = SettingsRepository(fileURL: directory.appendingPathComponent("settings.json"))
+        repository.update { $0 = settings }
+        await repository.saveNow()
+        reader.reload()
+        _ = controller.handle(KeyEvent(kind: .character("i")))
+        XCTAssertTrue(client.hideCompositionUnderline)
+        XCTAssertEqual(client.mark, "vi")
+        XCTAssertEqual(client.committed, "")
+        controller.commit()
+        XCTAssertEqual(client.committed, "vi")
     }
 
     func testTypingProducesMarkedThenCommittedText() async throws {

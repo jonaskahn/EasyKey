@@ -26,14 +26,19 @@ final class SettingsInteractionTests: XCTestCase {
 
     func testInputBackendPickerExistsAndSelectsNative() {
         launchToSection("typing")
-        let picker = app.popUpButtons["InputBackendPicker"]
-        XCTAssertTrue(picker.waitForExistence(timeout: 5), "backend picker must exist in typing settings")
-        picker.clickWhenHittable()
-        let native = app.menuItems["Native input method (IME)"]
-        guard native.waitForExistence(timeout: 5) else {
-            return XCTFail("native backend option missing")
-        }
+        let native = app.checkBoxes["InputBackend-nativeIME"]
+        XCTAssertTrue(native.waitForExistence(timeout: 5))
+        XCTAssertEqual((app.checkBoxes["InputBackend-accessibility"].value as? NSNumber)?.intValue, 1)
+        XCTAssertFalse(app.checkBoxes["HideIMECompositionUnderline"].exists)
         native.clickWhenHittable()
+        XCTAssertTrue(app.checkBoxes["HideIMECompositionUnderline"].waitForExistence(timeout: 5))
+        XCTAssertEqual((app.checkBoxes["InputBackend-accessibility"].value as? NSNumber)?.intValue, 0)
+        XCTAssertEqual((native.value as? NSNumber)?.intValue, 1)
+        XCTAssertFalse(app.popUpButtons["TypingLanguagePicker"].isEnabled)
+        XCTAssertTrue(app.popUpButtons["TypingLanguagePicker"].label.contains("Vietnamese")
+            || app.popUpButtons["TypingLanguagePicker"].value as? String == "Vietnamese")
+        native.clickWhenHittable()
+        XCTAssertEqual((native.value as? NSNumber)?.intValue, 1)
         // The setup status and error surface are part of the observable state;
         // the fake manager reports failure to install only from missing files,
         // never a production-success claim.
@@ -264,7 +269,7 @@ final class SettingsInteractionTests: XCTestCase {
         XCTAssertTrue(recordButton("TypingSwitchLanguageRecorder").isEnabled)
         XCTAssertTrue(recordButton("TypingRestoreWordRecorder").isEnabled)
         XCTAssertTrue(app.switches["TypingIgnoreFunctionKeysToggle"].isEnabled)
-        XCTAssertTrue(app.popUpButtons["InputBackendPicker"].exists)
+        XCTAssertTrue(app.checkBoxes["InputBackend-nativeIME"].exists)
 
         // Seed an enabled macro and turn expansion on before switching, so the
         // disabled state is proven against saved-enabled values.
@@ -279,7 +284,7 @@ final class SettingsInteractionTests: XCTestCase {
         XCTAssertFalse(recordButton("TypingRestoreWordRecorder").isEnabled)
         XCTAssertFalse(app.switches["TypingIgnoreFunctionKeysToggle"].isEnabled)
         // The picker itself is never what blocks leaving IME mode.
-        XCTAssertTrue(app.popUpButtons["InputBackendPicker"].exists)
+        XCTAssertTrue(app.checkBoxes["InputBackend-nativeIME"].exists)
 
         navigate(to: "translation")
         XCTAssertTrue(recordButton("TranslationShortcutRecorder").isEnabled, "the panel shortcut needs no Accessibility")
@@ -337,13 +342,9 @@ final class SettingsInteractionTests: XCTestCase {
     }
 
     private func switchToBackend(_ label: String) {
-        let picker = app.popUpButtons["InputBackendPicker"]
-        XCTAssertTrue(picker.waitForExistence(timeout: 5))
-        picker.clickWhenHittable()
-        let option = app.menuItems[label]
-        guard option.waitForExistence(timeout: 5) else {
-            return XCTFail("backend option \(label) missing")
-        }
+        let identifier = label == "Accessibility" ? "InputBackend-accessibility" : "InputBackend-nativeIME"
+        let option = app.checkBoxes[identifier]
+        XCTAssertTrue(option.waitForExistence(timeout: 5))
         option.clickWhenHittable()
         sleep(2)
     }

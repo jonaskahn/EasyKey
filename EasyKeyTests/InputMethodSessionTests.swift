@@ -215,9 +215,25 @@ final class InputMethodSessionTests: XCTestCase {
         XCTAssertEqual(harness.session.isComposing, false)
     }
 
-    func testEnglishModePassesThrough() {
-        var harness = Harness(settings: Harness.telex(language: .english))
-        XCTAssertFalse(harness.type("viet"))
-        XCTAssertEqual(harness.session.isComposing, false)
+    func testSavedEnglishStillComposesVietnamese() {
+        for method in [InputMethod.telex, .vni] {
+            var harness = Harness(settings: Harness.telex(method: method, language: .english))
+            harness.type(method == .telex ? "vieejt" : "vie65t")
+            harness.press(.space)
+            XCTAssertEqual(harness.text, "việt ")
+        }
+    }
+
+    func testLanguageChangeDoesNotCommitOrResetComposition() {
+        var harness = Harness()
+        harness.type("vie")
+        let changed = Harness.telex(language: .english)
+        let result = harness.session.update(settings: changed)
+        XCTAssertNil(result.committedText)
+        XCTAssertNil(result.markedText)
+        XCTAssertTrue(harness.session.isComposing)
+        harness.type("ejt")
+        harness.press(.space)
+        XCTAssertEqual(harness.text, "việt ")
     }
 }

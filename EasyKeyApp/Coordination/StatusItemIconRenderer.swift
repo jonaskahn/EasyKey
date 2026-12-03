@@ -5,6 +5,18 @@ import EasyEngineCore
 /// so native/legacy title switching stays readable and each type stays small.
 @MainActor
 enum StatusItemIconRenderer {
+    static func applicationImage() -> NSImage? {
+        guard let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
+              let base = NSImage(contentsOf: url)
+        else { return nil }
+        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
+            base.draw(in: rect)
+            return true
+        }
+        image.isTemplate = false
+        return image
+    }
+
     static func tintedSystemImage(
         named systemName: String,
         color: NSColor,

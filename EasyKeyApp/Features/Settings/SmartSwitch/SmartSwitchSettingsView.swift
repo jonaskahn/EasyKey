@@ -10,7 +10,20 @@ struct SmartSwitchSettingsView: View {
 
     var body: some View {
         let _ = coordinator.smartSwitchRevision
-        Form {
+        VStack(alignment: .leading) {
+            if !coordinator.inputCapabilities.allowsPerAppSettings {
+                Text(localization.string(.smartSwitchIMEUnavailable))
+                    .foregroundStyle(.secondary)
+                    .padding()
+            }
+            smartSwitchForm
+                .disabled(!coordinator.inputCapabilities.allowsPerAppSettings)
+        }
+    }
+
+    private var smartSwitchForm: some View {
+        let _ = coordinator.smartSwitchRevision
+        return Form {
             Section {
                 Toggle(isOn: setting(\.smartSwitch.enabled)) {
                     SettingsControlLabel(

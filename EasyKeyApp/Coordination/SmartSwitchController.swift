@@ -12,6 +12,19 @@ final class SmartSwitchController {
     private let localization: LocalizationStore
     private let settingsStore: SettingsStore
 
+    private var allowsPerAppSettings = true
+
+    private func isAvailable(for settings: EasyKeySettings) -> Bool {
+        allowsPerAppSettings && settings.system.inputBackend == .accessibility
+    }
+
+    func applyCapabilities(_ capabilities: InputCapabilities) {
+        guard allowsPerAppSettings != capabilities.allowsPerAppSettings else { return }
+        allowsPerAppSettings = capabilities.allowsPerAppSettings
+        lastSmartSwitchSyncedChoice = nil
+        reevaluateCurrentApplication()
+    }
+
     private var isApplyingSmartSwitch = false
     private var lastSmartSwitchSyncedChoice: SmartSwitchChoice?
 
@@ -50,6 +63,7 @@ final class SmartSwitchController {
     }
 
     func resetPreference(_ preference: SmartSwitchPreference) {
+        guard isAvailable(for: settingsStore.settings) else { return }
         do {
             try smartSwitchStore.reset(key: preference.key)
             smartSwitchRevision &+= 1
@@ -60,6 +74,7 @@ final class SmartSwitchController {
     }
 
     func clearPreferences() {
+        guard isAvailable(for: settingsStore.settings) else { return }
         do {
             try smartSwitchStore.clearAll()
             smartSwitchRevision &+= 1
@@ -91,6 +106,11 @@ final class SmartSwitchController {
         currentApplicationName = application.localizedName
             ?? application.bundleIdentifier
             ?? localization.string(.smartSwitchUnknownApp)
+        guard isAvailable(for: settings) else {
+            currentAppSmartSwitchStatus = localization.string(.smartSwitchIMEUnavailable)
+            onPublishedStateChange?()
+            return
+        }
         if let bundleIdentifier = application.bundleIdentifier,
            settings.compatibility.ignoredApplicationBundleIdentifiers.contains(bundleIdentifier) {
             currentAppSmartSwitchStatus = localization.string(.smartSwitchIgnored)
@@ -168,6 +188,10 @@ final class SmartSwitchController {
         from settings: EasyKeySettings,
         frontmost: NSRunningApplication? = NSWorkspace.shared.frontmostApplication
     ) {
+        guard isAvailable(for: settings) else {
+            lastSmartSwitchSyncedChoice = nil
+            return
+        }
         let choice = SmartSwitchChoice(
             language: settings.input.language,
             encoding: settings.smartSwitch.rememberEncoding ? settings.input.encoding : nil
@@ -201,6 +225,7 @@ final class SmartSwitchController {
     }
 
     func applyLanguage(from choice: SmartSwitchChoice) {
+        guard isAvailable(for: settingsStore.settings) else { return }
         isApplyingSmartSwitch = true
         defer { isApplyingSmartSwitch = false }
         settingsStore.update { settings in
@@ -209,6 +234,7 @@ final class SmartSwitchController {
     }
 
     func applyLanguageAndEncoding(from choice: SmartSwitchChoice) {
+        guard isAvailable(for: settingsStore.settings) else { return }
         isApplyingSmartSwitch = true
         defer { isApplyingSmartSwitch = false }
         settingsStore.update { settings in

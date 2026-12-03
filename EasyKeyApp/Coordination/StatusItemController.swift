@@ -112,6 +112,7 @@ final class StatusItemController {
     /// Inputs that determine the rendered status-bar icon. Used to skip
     /// redundant redraws when nothing visible changed.
     private struct StatusIconKey: Equatable {
+        var nativeMode: Bool
         var style: SystemOptions.MenuBarIconStyle
         var language: InputLanguage
         var health: KeyboardService.Health
@@ -291,7 +292,8 @@ final class StatusItemController {
     func update(
         settings: EasyKeySettings,
         keyboardHealth: KeyboardService.Health,
-        keyboardPaused: Bool
+        keyboardPaused: Bool,
+        nativeMode: Bool = false
     ) {
         guard let button = statusItem?.button else { return }
         let language = settings.input.language
@@ -300,6 +302,7 @@ final class StatusItemController {
 
         let appearance = button.effectiveAppearance
         let iconKey = StatusIconKey(
+            nativeMode: nativeMode,
             style: settings.system.menuBarIconStyle,
             language: language,
             health: keyboardHealth,
@@ -315,7 +318,7 @@ final class StatusItemController {
             return
         }
         lastIconKey = iconKey
-        button.image = legacyImage(LegacyIconInputs(
+        button.image = nativeMode ? StatusItemIconRenderer.applicationImage() : legacyImage(LegacyIconInputs(
             settings: settings,
             health: keyboardHealth,
             paused: keyboardPaused,
@@ -325,8 +328,9 @@ final class StatusItemController {
             appearance: appearance
         ))
         button.contentTintColor = nil
+        button.toolTip = nativeMode ? localization.string(.a11yOpenEasyKeySettings) : nil
         button.setAccessibilityLabel(
-            localization.format(.a11yMenuBarState, menuBarStateTitle(
+            nativeMode ? localization.string(.a11yOpenEasyKeySettings) : localization.format(.a11yMenuBarState, menuBarStateTitle(
                 for: language,
                 keyboardHealth: keyboardHealth,
                 keyboardPaused: keyboardPaused

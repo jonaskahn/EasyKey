@@ -47,6 +47,7 @@ public struct SystemOptions: Codable, Equatable, Sendable {
     public var menuPopoverWidth: MenuPopoverWidth
     public var menuBarIconStyle: MenuBarIconStyle
     public var menuBarIconScale: MenuBarIconScale
+    public var hideIMECompositionUnderline: Bool
     public var inputBackend: InputBackend
 
     public init(
@@ -58,6 +59,7 @@ public struct SystemOptions: Codable, Equatable, Sendable {
         menuPopoverWidth: MenuPopoverWidth = .small,
         menuBarIconStyle: MenuBarIconStyle = .style9,
         menuBarIconScale: MenuBarIconScale = .percent130,
+        hideIMECompositionUnderline: Bool = false,
         inputBackend: InputBackend = .accessibility
     ) {
         self.launchAtLogin = launchAtLogin
@@ -68,6 +70,7 @@ public struct SystemOptions: Codable, Equatable, Sendable {
         self.menuPopoverWidth = menuPopoverWidth
         self.menuBarIconStyle = menuBarIconStyle
         self.menuBarIconScale = menuBarIconScale
+        self.hideIMECompositionUnderline = hideIMECompositionUnderline
         self.inputBackend = inputBackend
     }
 
@@ -81,6 +84,7 @@ public struct SystemOptions: Codable, Equatable, Sendable {
         menuPopoverWidth = try container.decodeIfPresent(MenuPopoverWidth.self, forKey: .menuPopoverWidth) ?? .small
         menuBarIconStyle = try container.decodeIfPresent(MenuBarIconStyle.self, forKey: .menuBarIconStyle) ?? .style9
         menuBarIconScale = try container.decodeIfPresent(MenuBarIconScale.self, forKey: .menuBarIconScale) ?? .percent130
+        hideIMECompositionUnderline = try container.decodeIfPresent(Bool.self, forKey: .hideIMECompositionUnderline) ?? false
         inputBackend = try container.decodeIfPresent(InputBackend.self, forKey: .inputBackend) ?? .accessibility
     }
 
@@ -93,6 +97,7 @@ public struct SystemOptions: Codable, Equatable, Sendable {
         case menuPopoverWidth
         case menuBarIconStyle
         case menuBarIconScale
+        case hideIMECompositionUnderline
         case inputBackend
     }
 }

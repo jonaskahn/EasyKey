@@ -43,6 +43,28 @@ final class SmartSwitchControllerTests: XCTestCase {
         localization = nil
     }
 
+    func testNativeModePreservesPreferencesAndBlocksApplyingAndRecording() throws {
+        let app = try externalRunningApplication()
+        settingsStore.update { $0.smartSwitch.enabled = true }
+        controller.handleApplicationActivation(app)
+        let before = controller.preferences
+        XCTAssertFalse(before.isEmpty)
+        settingsStore.update { $0.system.inputBackend = .nativeIME }
+        controller.applyCapabilities(InputCapabilities(backend: .nativeIME))
+        controller.handleApplicationActivation(app)
+        settingsStore.update { $0.input.language = .english }
+        controller.rememberChoiceIfNeeded(from: settingsStore.settings, frontmost: app)
+        controller.applyLanguage(from: SmartSwitchChoice(language: .vietnamese, encoding: nil))
+        controller.clearPreferences()
+        controller.resetPreference(before[0])
+        XCTAssertEqual(controller.preferences, before)
+        XCTAssertEqual(settingsStore.settings.input.language, .english)
+        XCTAssertTrue(settingsStore.settings.smartSwitch.enabled)
+        settingsStore.update { $0.system.inputBackend = .accessibility }
+        controller.applyCapabilities(InputCapabilities(backend: .accessibility))
+        XCTAssertEqual(settingsStore.settings.input.language, before[0].choice.language)
+    }
+
     func testInit_SetsDefaultDisplayStrings() {
         XCTAssertFalse(controller.currentApplicationName.isEmpty)
         XCTAssertFalse(controller.currentAppSmartSwitchStatus.isEmpty)

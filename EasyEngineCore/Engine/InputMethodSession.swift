@@ -34,8 +34,16 @@ public struct InputMethodSession {
     private var mark = ""
 
     public init(settings: EasyKeySettings) {
+        let settings = Self.effectiveSettings(settings)
         self.settings = settings
         engine = VietnameseEngine(configuration: EngineConfiguration(settings: settings))
+    }
+
+    /// Native input sources never inherit the Accessibility backend's language.
+    public static func effectiveSettings(_ settings: EasyKeySettings) -> EasyKeySettings {
+        var effective = settings
+        effective.input.language = .vietnamese
+        return effective
     }
 
     public var isComposing: Bool {
@@ -44,11 +52,6 @@ public struct InputMethodSession {
 
     /// Applies one key event and describes the client mutation it requires.
     public mutating func process(_ event: KeyEvent) -> InputMethodResult {
-        if settings.input.language != .vietnamese {
-            let commit = self.commit()
-            return InputMethodResult(handled: false, committedText: commit.committedText)
-        }
-
         switch event.kind {
         case let .character(character):
             guard !event.hasModifiers, Self.isComposable(character) else { return commitAndPass() }
@@ -80,6 +83,7 @@ public struct InputMethodSession {
 
     /// Commits pending text with the old configuration, then adopts `settings`.
     public mutating func update(settings newSettings: EasyKeySettings) -> InputMethodResult {
+        let newSettings = Self.effectiveSettings(newSettings)
         let newConfiguration = EngineConfiguration(settings: newSettings)
         guard newConfiguration != engine.configuration || newSettings.input.language != settings.input.language else {
             settings = newSettings

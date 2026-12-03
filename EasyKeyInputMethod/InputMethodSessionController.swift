@@ -6,6 +6,7 @@ import InputMethodKit
 /// a live InputMethodKit session.
 protocol InputMethodTextClient: AnyObject {
     var bundleIdentifier: String? { get }
+    var hideCompositionUnderline: Bool { get set }
     /// Replaces the owned mark. An empty string clears it.
     func setMarkedText(_ text: String)
     /// Inserts text at the caret, replacing the current mark.
@@ -14,6 +15,13 @@ protocol InputMethodTextClient: AnyObject {
 
 /// Adapts an `IMKTextInput` client to `InputMethodTextClient`.
 final class IMKTextClientAdapter: InputMethodTextClient {
+    var hideCompositionUnderline = false
+
+    static func markedText(_ text: String, hideUnderline: Bool) -> Any {
+        guard hideUnderline else { return text }
+        return NSAttributedString(string: text, attributes: [.underlineStyle: 0])
+    }
+
     private let client: IMKTextInput
 
     init(client: IMKTextInput) {
@@ -27,7 +35,11 @@ final class IMKTextClientAdapter: InputMethodTextClient {
     func setMarkedText(_ text: String) {
         let selection = NSRange(location: text.utf16.count, length: 0)
         let replacement = NSRange(location: NSNotFound, length: NSNotFound)
-        client.setMarkedText(text, selectionRange: selection, replacementRange: replacement)
+        client.setMarkedText(
+            Self.markedText(text, hideUnderline: hideCompositionUnderline),
+            selectionRange: selection,
+            replacementRange: replacement
+        )
     }
 
     func insertText(_ text: String) {
@@ -48,7 +60,7 @@ final class InputMethodSessionController {
 
     init(settingsReader: InputMethodSettingsReader) {
         self.settingsReader = settingsReader
-        let settings = settingsReader.settings
+        let settings = InputMethodSession.effectiveSettings(settingsReader.settings)
         self.settings = settings
         session = InputMethodSession(settings: settings)
         sessionSettingsID = ObjectIdentifier(settingsReader)
@@ -61,7 +73,7 @@ final class InputMethodSessionController {
     func activate(client: InputMethodTextClient?) {
         self.client = client
         session.reset()
-        let latest = settingsReader.settings
+        let latest = InputMethodSession.effectiveSettings(settingsReader.settings)
         if latest.system.inputBackend != .nativeIME {
             // The host switched back to Accessibility while this controller
             // was inactive; stop producing text rather than silently typing
@@ -91,7 +103,7 @@ final class InputMethodSessionController {
         }
         // Settings change mid-composition: commit with the old configuration
         // first, then adopt the new one.
-        let latest = settingsReader.settings
+        let latest = InputMethodSession.effectiveSettings(settingsReader.settings)
         if latest != settings {
             let update = session.update(settings: latest)
             settings = latest
@@ -117,6 +129,7 @@ final class InputMethodSessionController {
         if let committed = result.committedText {
             client.insertText(committed)
         }
+        client.hideCompositionUnderline = settings.system.hideIMECompositionUnderline
         if let marked = result.markedText {
             client.setMarkedText(marked)
         }

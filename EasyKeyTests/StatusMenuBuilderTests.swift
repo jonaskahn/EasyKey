@@ -50,6 +50,24 @@ final class StatusMenuBuilderTests: XCTestCase {
         )
     }
 
+    func testNativeMenuDisablesLanguageAndUsesVietnameseState() {
+        let snapshot = StatusMenuBuilder.Snapshot(
+            language: .english, inputMethod: .telex, encoding: .unicode,
+            currentApplicationName: "TextEdit", currentAppSmartSwitchStatus: "",
+            keyboardPaused: false, accessibilityFeaturesAvailable: false
+        )
+        let menu = StatusMenuBuilder.makeMenu(snapshot: snapshot, localization: localization, target: target, actions: actions)
+        XCTAssertFalse(menu.autoenablesItems)
+        XCTAssertFalse(menu.items[0].isEnabled)
+        XCTAssertFalse(menu.items[1].isEnabled)
+        XCTAssertEqual(menu.items[0].state, .on)
+        XCTAssertEqual(menu.items[1].state, .off)
+        coordinator.settingsStore.update { $0.input.language = .english }
+        coordinator.applyCapabilitiesToServices(InputCapabilities(backend: .nativeIME))
+        target.selectVietnamese(nil)
+        XCTAssertEqual(coordinator.settingsStore.settings.input.language, .english)
+    }
+
     func testMakeMenu_VietnamesePaused_BuildsExpectedStructure() {
         let snapshot = StatusMenuBuilder.Snapshot(
             language: .vietnamese,

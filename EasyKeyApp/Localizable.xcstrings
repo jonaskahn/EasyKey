@@ -1,6 +1,86 @@
 {
   "sourceLanguage": "en",
   "strings": {
+  "backend.vietnameseOnly": {
+    "localizations": {
+      "en": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Native IME always types Vietnamese. Select ABC in the macOS input menu to type English."
+        }
+      },
+      "vi": {
+        "stringUnit": {
+          "state": "translated",
+          "value": "Bộ gõ IME luôn gõ tiếng Việt. Chọn ABC trong menu bộ gõ macOS để gõ tiếng Anh."
+        }
+      }
+    }
+  },
+      "backend.hideCompositionUnderline": {
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Hide composition underline"
+            }
+          },
+          "vi": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Ẩn gạch chân khi soạn thảo"
+            }
+          }
+        }
+      },
+      "backend.hideCompositionUnderlineDescription": {
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Hide the underline while composing with the native IME. Some apps may override this appearance."
+            }
+          },
+          "vi": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Ẩn gạch chân khi soạn thảo bằng bộ gõ hệ thống. Một số ứng dụng có thể dùng kiểu hiển thị riêng."
+            }
+          }
+        }
+      },
+      "smartSwitch.imeUnavailable": {
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Per-app settings are unavailable in native IME mode. Saved preferences are preserved."
+            }
+          },
+          "vi": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Cài đặt theo ứng dụng không khả dụng ở chế độ IME. Các tùy chọn đã lưu vẫn được giữ lại."
+            }
+          }
+        }
+      },
+      "a11y.openEasyKeySettings": {
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Open EasyKey settings"
+            }
+          },
+          "vi": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Mở cài đặt EasyKey"
+            }
+          }
+        }
+      },
     "status.nativeSelected": {
       "comment": "Menu bar",
       "localizations": {

@@ -345,26 +345,29 @@ final class AppCoordinatorWiringTests: XCTestCase {
         coordinator.statusItemController.onLeftClick?()
     }
 
-    func testNativeLeftClickTogglesLanguageWithoutPopover() {
+    func testNativeLeftClickPreservesLanguageAndOpensSettings() {
         coordinator.settingsStore.update { $0.input.language = .vietnamese }
         coordinator.applyCapabilitiesToServices(InputCapabilities(backend: .nativeIME))
 
         coordinator.statusItemController.onLeftClick?()
-        XCTAssertEqual(coordinator.settingsStore.settings.input.language, .english)
+        XCTAssertTrue(NSApp.windows.contains { $0.isVisible && $0.title.contains("EasyKey") })
+        XCTAssertEqual(coordinator.settingsStore.settings.input.language, .vietnamese)
 
         coordinator.statusItemController.onLeftClick?()
+        XCTAssertTrue(NSApp.windows.contains { $0.isVisible && $0.title.contains("EasyKey") })
         XCTAssertEqual(coordinator.settingsStore.settings.input.language, .vietnamese)
         XCTAssertEqual(coordinator.keyboardService.health, .stopped)
     }
 
-    func testNativeLeftClickTogglesLanguageWithAccessibilityBackendButNativeSource() {
+    func testNativeSourceLeftClickPreservesLanguage() {
         coordinator.settingsStore.update { $0.input.language = .vietnamese }
         coordinator.applyCapabilitiesToServices(InputCapabilities(backend: .accessibility, nativeSourceSelected: true))
         XCTAssertFalse(coordinator.inputCapabilities.allowsAccessibilityFeatures)
 
         coordinator.statusItemController.onLeftClick?()
+        XCTAssertTrue(NSApp.windows.contains { $0.isVisible && $0.title.contains("EasyKey") })
 
-        XCTAssertEqual(coordinator.settingsStore.settings.input.language, .english)
+        XCTAssertEqual(coordinator.settingsStore.settings.input.language, .vietnamese)
     }
 
     func testLegacyLeftClickStillRoutesToPopover() {

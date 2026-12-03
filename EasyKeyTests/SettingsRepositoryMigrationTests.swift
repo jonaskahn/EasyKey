@@ -2,6 +2,14 @@
 import XCTest
 
 final class SettingsRepositoryMigrationTests: XCTestCase {
+    func testUnderlinePreferenceDefaultsAndRoundTrips() throws {
+        let old = try JSONDecoder().decode(SystemOptions.self, from: Data("{}".utf8))
+        XCTAssertFalse(old.hideIMECompositionUnderline)
+        var updated = old
+        updated.hideIMECompositionUnderline = true
+        XCTAssertEqual(try JSONDecoder().decode(SystemOptions.self, from: JSONEncoder().encode(updated)), updated)
+    }
+
     func testSettingsMigration_BumpsSchemaVersion() throws {
         let json: [String: Any] = ["schemaVersion": 1]
         let data = try JSONSerialization.data(withJSONObject: json)
