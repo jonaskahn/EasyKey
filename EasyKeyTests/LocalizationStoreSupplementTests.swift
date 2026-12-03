@@ -41,6 +41,15 @@ final class LocalizationStoreSupplementTests: XCTestCase {
         }
     }
 
+    func testDisplayNameForEveryToneStyleAndMenuBarIconStyle() {
+        for style in ToneStyle.allCases {
+            XCTAssertFalse(store.displayName(for: style).isEmpty)
+        }
+        for style in SystemOptions.MenuBarIconStyle.allCases {
+            XCTAssertFalse(store.displayName(for: style).isEmpty)
+        }
+    }
+
     func testSectionTitleForEverySection() {
         for section in SettingsSection.allCases {
             XCTAssertFalse(store.sectionTitle(section).isEmpty)

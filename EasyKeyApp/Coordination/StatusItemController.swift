@@ -175,6 +175,12 @@ final class StatusItemController {
         statusPopover?.isShown == true
     }
 
+    /// Test seam: the installed status button, so tests can assert the rendered
+    /// icon and accessibility state without reaching into AppKit internals.
+    var statusButton: NSStatusBarButton? {
+        statusItem?.button
+    }
+
     /// Closes the popover, honouring the injectable close action so dismissal
     /// stays observable in tests.
     func closePopover() {

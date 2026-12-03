@@ -391,4 +391,43 @@ final class StatusItemControllerTests: XCTestCase {
 
         XCTAssertEqual(dismissCount, 1)
     }
+
+    func testUpdate_NativeMode_UsesApplicationImageAndSettingsTooltip() throws {
+        let (coordinator, tempDirectory) = TestCoordinatorFactory.make()
+        defer { try? FileManager.default.removeItem(at: tempDirectory) }
+        controller.install(coordinator: coordinator)
+        defer { controller.teardown() }
+
+        controller.update(
+            settings: .defaults,
+            keyboardHealth: .stopped,
+            keyboardPaused: false,
+            nativeMode: true
+        )
+
+        let button = try XCTUnwrap(controller.statusButton)
+        XCTAssertNotNil(button.image)
+        XCTAssertNotNil(button.toolTip)
+        XCTAssertEqual(button.accessibilityLabel(), localization.string(.a11yOpenEasyKeySettings))
+        // Legacy mode clears the tooltip again.
+        controller.update(settings: .defaults, keyboardHealth: .active, keyboardPaused: false)
+        XCTAssertNil(button.toolTip)
+    }
+
+    func testApplicationImage_RendersFromAppIconResource() {
+        XCTAssertNotNil(StatusItemIconRenderer.applicationImage())
+    }
+
+    func testUpdate_NativeMode_RepeatedUpdateReusesCachedImage() throws {
+        let (coordinator, tempDirectory) = TestCoordinatorFactory.make()
+        defer { try? FileManager.default.removeItem(at: tempDirectory) }
+        controller.install(coordinator: coordinator)
+        defer { controller.teardown() }
+
+        controller.update(settings: .defaults, keyboardHealth: .stopped, keyboardPaused: false, nativeMode: true)
+        let button = try XCTUnwrap(controller.statusButton)
+        let firstImage = button.image
+        controller.update(settings: .defaults, keyboardHealth: .stopped, keyboardPaused: false, nativeMode: true)
+        XCTAssertTrue(button.image === firstImage, "identical icon inputs reuse the cached image")
+    }
 }

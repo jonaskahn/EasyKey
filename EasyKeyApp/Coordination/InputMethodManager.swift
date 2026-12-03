@@ -81,6 +81,12 @@ final class InputMethodManager: ObservableObject {
     @Published private(set) var isTransitioning = false
     @Published private(set) var selectedBackend: InputBackend
 
+    /// Test seam: forces a setup state so views that render it can be covered
+    /// without driving real Text Input Sources transitions.
+    func setSetupStateForTesting(_ state: SetupState) {
+        setupState = state
+    }
+
     /// Set by the coordinator: the single writer for the backend preference.
     var onChangeBackend: ((InputBackend) async -> Void)?
     /// Set by the coordinator: apply capability and lifecycle changes.

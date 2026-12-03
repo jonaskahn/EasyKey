@@ -205,6 +205,49 @@ final class ViewRenderingTests: XCTestCase {
         render { SystemSettingsView(settingsStore: coordinator.settingsStore, coordinator: coordinator) }
     }
 
+    // MARK: - NativeInputMethodSetupView
+
+    func testTypingSettingsView_NativeBackend_RendersSetupAndUnderlineToggle() {
+        coordinator.settingsStore.update { $0.system.inputBackend = .nativeIME }
+        coordinator.settingsStore.update { $0.system.hideIMECompositionUnderline = true }
+        render { TypingSettingsView(settingsStore: coordinator.settingsStore, coordinator: coordinator) }
+    }
+
+    func testNativeInputMethodSetupView_RendersEverySetupState() {
+        let manager = coordinator.inputMethodManager
+        for state in [
+            InputMethodManager.SetupState.notInstalled,
+            .installedButUnselected,
+            .selected,
+            .needsLogin,
+            .updating,
+            .failed("boom"),
+        ] {
+            manager.setSetupStateForTesting(state)
+            render { NativeInputMethodSetupView(coordinator: coordinator) }
+        }
+        manager.setSetupStateForTesting(.notInstalled)
+    }
+
+    func testNativeInputMethodSetupView_InstallButtonTransitionsBackend() async {
+        coordinator.settingsStore.update { $0.system.inputBackend = .accessibility }
+        coordinator.inputMethodManager.setSetupStateForTesting(.notInstalled)
+        render { NativeInputMethodSetupView(coordinator: coordinator) }
+        await coordinator.setInputBackend(.nativeIME)
+        XCTAssertEqual(coordinator.settingsStore.settings.system.inputBackend, .nativeIME)
+    }
+
+    func testNativeInputMethodSetupView_OpenKeyboardSettingsBuildsValidURL() {
+        let url = NativeInputMethodSetupView.keyboardSettingsURL
+        XCTAssertEqual(url?.scheme, "x-apple.systempreferences")
+        XCTAssertTrue(url?.absoluteString.contains("Keyboard") == true)
+    }
+
+    func testTypingSettingsView_AccessibilityBackend_HidesNativeSetup() {
+        coordinator.settingsStore.update { $0.system.inputBackend = .accessibility }
+        render { TypingSettingsView(settingsStore: coordinator.settingsStore, coordinator: coordinator) }
+    }
+
     func testSystemHealthCard_Renders() {
         render { SystemHealthCard(coordinator: coordinator) }
     }

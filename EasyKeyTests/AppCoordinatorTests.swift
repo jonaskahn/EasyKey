@@ -205,4 +205,50 @@ final class AppCoordinatorTests: XCTestCase {
         coordinator.convertClipboard()
         XCTAssertNotNil(pasteboard.string(forType: .string))
     }
+
+    func testSetInputBackend_PersistsAndAppliesCapabilities() async {
+        coordinator.settingsStore.update { $0.input.language = .vietnamese }
+        await coordinator.setInputBackend(.nativeIME)
+
+        XCTAssertEqual(coordinator.settingsStore.settings.system.inputBackend, .nativeIME)
+        XCTAssertFalse(coordinator.inputCapabilities.allowsAccessibilityFeatures)
+        XCTAssertEqual(coordinator.requestedBackend, .nativeIME)
+
+        // A repeat request is a no-op and does not corrupt state.
+        await coordinator.setInputBackend(.nativeIME)
+        XCTAssertEqual(coordinator.settingsStore.settings.system.inputBackend, .nativeIME)
+
+        await coordinator.setInputBackend(.accessibility)
+        XCTAssertEqual(coordinator.settingsStore.settings.system.inputBackend, .accessibility)
+        XCTAssertTrue(coordinator.inputCapabilities.allowsAccessibilityFeatures)
+    }
+
+    func testSetLanguage_IgnoredInNativeMode() async {
+        coordinator.settingsStore.update { $0.input.language = .vietnamese }
+        await coordinator.setInputBackend(.nativeIME)
+
+        coordinator.setLanguage(.english)
+
+        XCTAssertEqual(coordinator.settingsStore.settings.input.language, .vietnamese)
+    }
+
+    func testRequestAccessibilityPermission_IgnoredInNativeMode() async {
+        await coordinator.setInputBackend(.nativeIME)
+        // Must not raise the system prompt or crash; health stays untouched.
+        let healthBefore = coordinator.keyboardHealth
+        coordinator.requestAccessibilityPermission()
+        XCTAssertEqual(coordinator.keyboardHealth, healthBefore)
+    }
+
+    func testApplySavedBackendChange_EnqueuesManagerTransition() {
+        coordinator.settingsStore.update { $0.system.inputBackend = .nativeIME }
+        coordinator.applySavedBackendChange(.nativeIME)
+        XCTAssertEqual(coordinator.requestedBackend, .nativeIME)
+        XCTAssertFalse(coordinator.inputCapabilities.allowsAccessibilityFeatures)
+    }
+
+    func testOnChangeBackend_PersistsManagerChoice() async {
+        await coordinator.inputMethodManager.onChangeBackend?(.nativeIME)
+        XCTAssertEqual(coordinator.settingsStore.settings.system.inputBackend, .nativeIME)
+    }
 }

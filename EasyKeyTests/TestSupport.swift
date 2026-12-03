@@ -51,12 +51,28 @@ final class TestTranslationHotKeyRegistrar: TranslationHotKeyRegistering {
 @MainActor
 enum TestInputMethodFakes {
     /// Fake manager with no filesystem replacement and no real TIS calls.
-    static func makeManager(initialBackend: InputBackend = .accessibility) -> InputMethodManager {
+    ///
+    /// The boolean knobs let tests drive the manager into each visible setup
+    /// state (selected, needs-login, installed-but-unselected, failed) without
+    /// touching Text Input Sources.
+    static func makeManager(
+        initialBackend: InputBackend = .accessibility,
+        sourceInstalled: Bool = true,
+        sourceSelected: Bool = false,
+        sourceEnabled: Bool = true,
+        selectSucceeds: Bool = true,
+        bundledCopyExists: Bool = true,
+        observation: @escaping (@escaping @MainActor () -> Void) -> Void = { _ in }
+    ) -> InputMethodManager {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("InputMethodFake-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let bundledURL = directory.appendingPathComponent("source.app")
+        if bundledCopyExists {
+            try? FileManager.default.createDirectory(at: bundledURL, withIntermediateDirectories: true)
+        }
         let installer = InputMethodInstaller(dependencies: InputMethodInstaller.Dependencies(
-            bundledBundleURL: directory.appendingPathComponent("source.app"),
+            bundledBundleURL: bundledURL,
             destinationURL: directory.appendingPathComponent("installed.app"),
             fileManager: .default,
             register: { _ in },
@@ -66,17 +82,29 @@ enum TestInputMethodFakes {
             installedVersion: { _ in nil },
             bundledVersion: { _ in "15" }
         ))
+        let selected = MutableBool(sourceSelected)
+        let enabled = MutableBool(sourceEnabled)
         return InputMethodManager(
             dependencies: InputMethodManager.Dependencies(
                 installer: installer,
-                isSourceInstalled: { true },
-                isSourceSelected: { false },
-                isSourceEnabled: { true },
-                enableSource: { noErr },
-                selectSource: { noErr },
-                selectASCIIFallback: { true },
+                isSourceInstalled: { sourceInstalled },
+                isSourceSelected: { selected.value },
+                isSourceEnabled: { enabled.value },
+                enableSource: {
+                    enabled.value = true
+                    return noErr
+                },
+                selectSource: {
+                    guard selectSucceeds else { return OSStatus(paramErr) }
+                    selected.value = true
+                    return noErr
+                },
+                selectASCIIFallback: {
+                    selected.value = false
+                    return true
+                },
                 persistBackend: { _ in },
-                startSourceObservation: { _ in },
+                startSourceObservation: observation,
                 stopSourceObservation: {},
                 currentBackend: { initialBackend }
             ),
@@ -85,9 +113,21 @@ enum TestInputMethodFakes {
     }
 }
 
+/// Reference box so the fake manager's Text Input Sources closures observe
+/// mutations made after the dependency closures were captured.
+@MainActor
+final class MutableBool {
+    var value: Bool
+    init(_ value: Bool) {
+        self.value = value
+    }
+}
+
 enum TestCoordinatorFactory {
     @MainActor
-    static func make() -> (coordinator: AppCoordinator, tempDirectory: URL) {
+    static func make(
+        inputMethodManager: InputMethodManager? = nil
+    ) -> (coordinator: AppCoordinator, tempDirectory: URL) {
         let tempDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("AppCoordinatorTests-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
@@ -128,7 +168,7 @@ enum TestCoordinatorFactory {
             updateService: UpdateService(bundle: .main),
             clipboardServices: clipboard,
             translationDependencies: translationDependencies,
-            inputMethodManager: TestInputMethodFakes.makeManager(
+            inputMethodManager: inputMethodManager ?? TestInputMethodFakes.makeManager(
                 initialBackend: settingsStore.settings.system.inputBackend
             )
         )

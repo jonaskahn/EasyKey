@@ -70,9 +70,13 @@ struct NativeInputMethodSetupView: View {
     }
 
     private func openKeyboardSettings() {
-        guard let url = URL(
-            string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension"
-        ) else { return }
+        guard let url = Self.keyboardSettingsURL else { return }
         NSWorkspace.shared.open(url)
     }
+
+    /// The System Settings deep link opened by the setup button. Kept as a
+    /// constant so its shape is testable without launching System Settings.
+    static let keyboardSettingsURL = URL(
+        string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension"
+    )
 }

@@ -14,28 +14,39 @@ final class InputMethodManagerTests: XCTestCase {
         var sourceInstalled = true
         var sourceSelected = false
         var registered = true
+        var installedVersion: String? = "15"
+        var bundledVersion: String? = "15"
+        var currentBackend: InputBackend = .accessibility
+        var observationHandler: (@MainActor () -> Void)?
     }
 
     private func makeManager(
         recorder: Recorder,
         initialBackend: InputBackend = .accessibility,
-        selectSucceeds: Bool = true
+        selectSucceeds: Bool = true,
+        enableSucceeds: Bool = true,
+        asciiFallbackSucceeds: Bool = true,
+        createInstalledCopy: Bool = false
     ) -> InputMethodManager {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("InputMethodManagerTests-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let source = directory.appendingPathComponent("source.app", isDirectory: true)
         try? FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        let destination = directory.appendingPathComponent("installed.app")
+        if createInstalledCopy {
+            try? FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        }
         let installer = InputMethodInstaller(dependencies: InputMethodInstaller.Dependencies(
             bundledBundleURL: source,
-            destinationURL: directory.appendingPathComponent("installed.app"),
+            destinationURL: destination,
             fileManager: .default,
             register: { _ in recorder.events.append("register") },
             verifySignature: { _ in },
             terminateProcesses: { _ in true },
             isOwnedCopy: { _ in true },
-            installedVersion: { _ in "15" },
-            bundledVersion: { _ in "15" }
+            installedVersion: { _ in recorder.installedVersion },
+            bundledVersion: { _ in recorder.bundledVersion }
         ))
         let dependencies = InputMethodManager.Dependencies(
             installer: installer,
@@ -47,6 +58,7 @@ final class InputMethodManagerTests: XCTestCase {
             isSourceEnabled: { recorder.events.contains("enable") },
             enableSource: {
                 recorder.events.append("enable")
+                guard enableSucceeds else { return OSStatus(paramErr) }
                 return noErr
             },
             selectSource: {
@@ -57,13 +69,14 @@ final class InputMethodManagerTests: XCTestCase {
             },
             selectASCIIFallback: {
                 recorder.events.append("selectASCII")
+                guard asciiFallbackSucceeds else { return false }
                 recorder.sourceSelected = false
                 return true
             },
             persistBackend: { backend in recorder.events.append("persist:\(backend.rawValue)") },
-            startSourceObservation: { _ in },
+            startSourceObservation: { handler in recorder.observationHandler = handler },
             stopSourceObservation: {},
-            currentBackend: { initialBackend }
+            currentBackend: { recorder.currentBackend }
         )
         return InputMethodManager(dependencies: dependencies, initialBackend: initialBackend)
     }
@@ -178,5 +191,81 @@ final class InputMethodManagerTests: XCTestCase {
         XCTAssertThrowsError(try installer.installOrUpdate()) { error in
             XCTAssertEqual(error as? InputMethodInstallError, .bundledBundleMissing)
         }
+    }
+
+    func testEnableFailureIsReportedAndLeavesSourceUnselected() async {
+        let recorder = Recorder()
+        let manager = makeManager(recorder: recorder, enableSucceeds: false)
+        manager.selectBackend(.nativeIME)
+        await manager.awaitShutdown()
+
+        guard case .failed = manager.setupState else {
+            return XCTFail("expected failed setup state, got \(manager.setupState)")
+        }
+        XCTAssertEqual(manager.selectedBackend, .nativeIME)
+    }
+
+    func testAccessibilityFallbackFailureKeepsNativeSelection() async {
+        let recorder = Recorder()
+        recorder.sourceSelected = true
+        let manager = makeManager(recorder: recorder, initialBackend: .nativeIME, asciiFallbackSucceeds: false)
+        manager.selectBackend(.accessibility)
+        await manager.awaitShutdown()
+
+        guard case .failed = manager.setupState else {
+            return XCTFail("expected failed setup state, got \(manager.setupState)")
+        }
+        XCTAssertEqual(manager.selectedBackend, .nativeIME)
+    }
+
+    func testStartObservesSourcesAndUpdatesStateOnChange() {
+        let recorder = Recorder()
+        let manager = makeManager(recorder: recorder)
+        var capabilityChanges = 0
+        manager.onCapabilitiesChanged = { _ in capabilityChanges += 1 }
+        manager.start()
+        manager.start() // idempotent
+        XCTAssertTrue(manager.isStarted)
+        XCTAssertNotNil(recorder.observationHandler)
+
+        recorder.sourceSelected = true
+        recorder.observationHandler?()
+        XCTAssertEqual(manager.setupState, .selected)
+        XCTAssertEqual(capabilityChanges, 1)
+
+        manager.stop()
+        XCTAssertFalse(manager.isStarted)
+    }
+
+    func testStartUpgradesStaleInstalledCopy() async {
+        let recorder = Recorder()
+        recorder.installedVersion = "14"
+        recorder.bundledVersion = "15"
+        let manager = makeManager(recorder: recorder, createInstalledCopy: true)
+        manager.start()
+        await manager.awaitShutdown()
+        XCTAssertTrue(manager.isStarted)
+        XCTAssertTrue(recorder.events.contains("register"), "stale copy is replaced and registered")
+    }
+
+    func testRetrySetupReappliesSelectedBackend() async {
+        let recorder = Recorder()
+        let manager = makeManager(recorder: recorder)
+        await manager.retrySetup()
+        XCTAssertTrue(manager.currentCapabilities.allowsAccessibilityFeatures)
+    }
+
+    func testReconcileSavedBackendAppliesChangedPreference() async {
+        let recorder = Recorder()
+        let manager = makeManager(recorder: recorder, initialBackend: .accessibility)
+        manager.reconcileSavedBackend()
+        await manager.awaitShutdown()
+        XCTAssertEqual(manager.selectedBackend, .accessibility)
+
+        // A saved preference that differs from the running backend is applied.
+        recorder.currentBackend = .nativeIME
+        manager.reconcileSavedBackend()
+        await manager.awaitShutdown()
+        XCTAssertEqual(manager.selectedBackend, .nativeIME)
     }
 }
