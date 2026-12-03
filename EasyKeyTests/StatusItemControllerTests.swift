@@ -473,4 +473,5 @@ final class StatusItemControllerTests: XCTestCase {
         let image = try XCTUnwrap(controller.statusButton?.image)
         XCTAssertTrue(image.isTemplate)
         XCTAssertNotNil(controller.statusButton?.accessibilityLabel())
-    }}
+    }
+}

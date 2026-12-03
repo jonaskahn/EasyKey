@@ -262,12 +262,16 @@ jobs:
             filter: >-
               -only-testing:EasyKeyUITests/SettingsCoverageTests
               -skip-testing:EasyKeyUITests/SettingsCoverageTests/testTranslationSettingsAppleLanguageSettingsExists
+          # The native-mode round-trip also needs working sidebar clicks,
+          # macro editor input, and backend selection. Keep it with the other
+          # real-window tests in the non-blocking hosted-runner shard.
           - shard: ui-2
             filter: >-
               -only-testing:EasyKeyUITests/SettingsInteractionTests
               -skip-testing:EasyKeyUITests/SettingsInteractionTests/testInputBackendPickerExistsAndSelectsNative
               -skip-testing:EasyKeyUITests/SettingsInteractionTests/testEncodingTypeInPreviewField
               -skip-testing:EasyKeyUITests/SettingsInteractionTests/testMacroSettingsSearchTyping
+              -skip-testing:EasyKeyUITests/SettingsInteractionTests/testNativeModeDisablesAccessibilityControlsAndKeepsPanelShortcutsEditable
           - shard: ui-3
             filter: >-
               -only-testing:EasyKeyUITests/SettingsNavigationTests
@@ -316,6 +320,7 @@ jobs:
               -only-testing:EasyKeyUITests/SettingsInteractionTests/testEncodingTypeInPreviewField
               -only-testing:EasyKeyUITests/SettingsInteractionTests/testInputBackendPickerExistsAndSelectsNative
               -only-testing:EasyKeyUITests/SettingsInteractionTests/testMacroSettingsSearchTyping
+              -only-testing:EasyKeyUITests/SettingsInteractionTests/testNativeModeDisablesAccessibilityControlsAndKeepsPanelShortcutsEditable
               -only-testing:EasyKeyUITests/SettingsNavigationTests/testSidebarToggleHidesAndShows
               -only-testing:EasyKeyUITests/SettingsWorkflowTests/testAboutShowsOpenSourceLicenses
               -only-testing:EasyKeyUITests/SettingsWorkflowTests/testOnboardingAccessibilityStepShowsGrantButton

@@ -644,7 +644,7 @@ final class AppTranslationRuntimeTests: XCTestCase {
     private func makeRuntime(
         disclosurePrompt: TranslationDisclosureController.Prompt? = { _ in true }
     ) -> AppTranslationRuntime {
-        let runtime = AppTranslationRuntime(
+        AppTranslationRuntime(
             settingsStore: settingsStore,
             localization: localization,
             dependencies: AppTranslationRuntime.Dependencies(
@@ -668,7 +668,6 @@ final class AppTranslationRuntimeTests: XCTestCase {
                 speech: TranslationSpeechController(engine: speechEngine)
             )
         )
-        return runtime
     }
 }
 

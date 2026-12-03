@@ -241,9 +241,9 @@ final class ShortcutKeyCaptureTests: XCTestCase {
         XCTAssertNotNil(hostingView)
     }
 
-    // A backend switch disables the recorder mid-capture. SwiftUI's `.disabled`
-    // alone does not stop an already-recording KeyCaptureView, so the
-    // representable must stop it and refuse the pending key event.
+    /// A backend switch disables the recorder mid-capture. SwiftUI's `.disabled`
+    /// alone does not stop an already-recording KeyCaptureView, so the
+    /// representable must stop it and refuse the pending key event.
     @MainActor
     func testDisabledWhileRecording_DoesNotChangeBoundShortcut() throws {
         let model = RecorderProbeModel(recording: true)
