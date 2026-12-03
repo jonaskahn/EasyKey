@@ -24,7 +24,7 @@ This file owns configuration lookup, the limitations register, declared stack, g
 
 ## Configuration
 
-Precedence (first match wins): (1) in-memory store after a Settings change; (2) `settings.json` under Application Support `EasyKey/` (Caches, then temp, if Application Support is missing); (3) `EasyKeySettings` struct defaults when the file is absent or invalid. Schema version **11**; missing keys decode to current defaults. Interface language is a separate UserDefaults key (`interfaceLanguage`), not that JSON. Bundle keys (minimum OS, Sparkle feed, support URL) are compile-time product config; the Settings UI cannot override them. Clipboard byte/pin caps and concealed-pasteboard rejection are policy, not preferences. Import of a settings file refuses payloads over **1 048 576** bytes. Translation API keys are Keychain items, never settings JSON.
+Precedence (first match wins): (1) in-memory store after a Settings change; (2) `settings.json` under Application Support `EasyKey/` (Caches, then temp, if Application Support is missing); (3) `EasyKeySettings` struct defaults when the file is absent or invalid. Schema version **13**; missing keys decode to current defaults. Interface language is a separate UserDefaults key (`interfaceLanguage`), not that JSON. Bundle keys (minimum OS, Sparkle feed, support URL) are compile-time product config; the Settings UI cannot override them. Clipboard byte/pin caps and concealed-pasteboard rejection are policy, not preferences. Import of a settings file refuses payloads over **1 048 576** bytes. Translation API keys are Keychain items, never settings JSON.
 
 **Why a change can have no effect:** Apple as preferred provider on macOS 14 is unsupported; clipboard and translation stay inert while their enable flags are off; `Check for updates` is stored but Sparkle still starts when the feed and EdDSA key resolve.
 
@@ -51,7 +51,7 @@ Precedence (first match wins): (1) in-memory store after a Settings change; (2) 
 | Remember encoding with Smart Switch | off | smart-switch JSON | public | bool |
 | Translation feature | off | translation JSON | public | bool; no network until on and a provider is available |
 | Preferred translation provider | Apple | translation JSON | public | Apple ignored on macOS 14; `automatic` stored as unset |
-| Translate shortcut | Option+C | translation JSON | public | shortcut |
+| Translate shortcut | Option+Shift+V | translation JSON | public | shortcut |
 | Default source language | auto (`nil`) | translation JSON | public | BCP-47; built-in `en` / `vi` helpers |
 | Show translation in menu popover | off | translation JSON | public | bool |
 | Double ⌘C to translate | off | translation JSON | public | window 400 ms |
@@ -62,7 +62,7 @@ Precedence (first match wins): (1) in-memory store after a Settings change; (2) 
 | Cloud model identifiers | gpt-4o-mini; claude-haiku-4-5; gemini-2.0-flash; openai/gpt-4o-mini; llama-3.1-8b-instant | translation JSON | public | strings; compatible endpoints default empty |
 | Cloud disclosure acknowledgements | empty | translation JSON | public | provider ids only; not content |
 | Clipboard capture | off | clipboard JSON | public | bool |
-| Clipboard shortcut | Option+V | clipboard JSON | public | shortcut |
+| Clipboard shortcut | Option+Shift+C | clipboard JSON | public | shortcut |
 | Selection action | paste immediately | clipboard JSON | public | paste immediately \| copy only |
 | History size | 100 | clipboard JSON | public | picker 50 / 100 / 200 / 500 |
 | Retention days | 7 | clipboard JSON | public | picker 1 / 7 / 14 / 30 |
@@ -84,7 +84,7 @@ Precedence (first match wins): (1) in-memory store after a Settings change; (2) 
 | Menu-bar icon scale | 130% | system JSON | public | 100–150 step 10 |
 | Interface language | Vietnamese if unset | UserDefaults | public | system \| en \| vi; catalogs `en` and `vi` |
 | Onboarding completed | unset until finished | UserDefaults | public | bool key `hasCompletedOnboarding` |
-| Marketing version | 0.2.0 | bundle | public | `CFBundleShortVersionString` |
+| Marketing version | 0.2.2 | bundle | public | `CFBundleShortVersionString` |
 | Minimum OS | 14.0 | bundle | public | `LSMinimumSystemVersion` |
 | Menu-bar accessory | on | bundle | public | `LSUIElement` |
 | Sparkle feed | `the HTTPS appcast URL in the bundle | bundle | public URL | HTTPS; live updater also needs EdDSA key |
@@ -101,9 +101,9 @@ Entries ordered by how often a reader hits them. Review date on every row: **202
 | Trigger | Impact | Workaround | Evidence |
 |---|---|---|---|
 | README “processed locally” vs shipped updater and optional cloud | Sparkle still fetches an HTTPS appcast and may download a the release archive host DMG; opted-in cloud translation sends source text to that provider | Treat typing/macros as local; treat updates and cloud translation as network | README private-by-design; Sparkle feed + EdDSA; translation off until enabled |
-| Clipboard capture default off | Option+V history stays empty until enabled | Settings → Clipboard | `ClipboardOptions.isCaptureEnabled` default false |
+| Clipboard capture default off | Option+Shift+C history stays empty until enabled | Settings → Clipboard | `ClipboardOptions.isCaptureEnabled` default false |
 | Encrypted clipboard persistence default off | History is RAM-only and lost at quit | Enable persist in Clipboard settings | `persistsHistory` default false |
-| Translation feature default off | Option+C / panel does nothing useful until enabled; no cloud until a provider is configured | Settings → Translation; Apple on macOS 15+ needs no key | `TranslationOptions.isEnabled` default false |
+| Translation feature default off | Option+Shift+V / panel does nothing useful until enabled; no cloud until a provider is configured | Settings → Translation; Apple on macOS 15+ needs no key | `TranslationOptions.isEnabled` default false |
 | macOS 14 | Apple Translation is not in the provider list (`unsupportedOnPlatform`) | Use an opted-in cloud provider, or run macOS 15+ | `#available(macOS 15.0)` capability; resolver tests |
 | Concealed / password-manager pasteboard types | Those copies never enter history | Copy non-sensitive content | fixed identifier set; not a setting |
 | Clipboard payload larger than 10 MiB or retained pool 100 MiB | Event dropped or older unpinned entries evicted | Smaller copies; unpin | `ClipboardLimits` |

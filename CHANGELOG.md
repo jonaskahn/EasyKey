@@ -6,6 +6,25 @@ Notable changes to EasyKey. Format follows Keep a Changelog; versioning follows 
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-03
+
+**Added**
+
+- In native IME mode the menu-bar icon becomes the language switch: left-click toggles English/Vietnamese and persists the change for the input method; the legacy popover no longer opens in that mode.
+- Shortcut recorders and settings controls that depend on the Accessibility backend disable themselves when that backend is unavailable, and a recorder stops capturing if it is disabled mid-recording.
+
+**Changed**
+
+- Translation panel now opens without Accessibility; only selected-text capture and double-⌘C require it, and the clipboard selection action falls back to copy-only while paste synthesis is unavailable.
+- Default shortcuts are now Option+Shift+V (translate) and Option+Shift+C (clipboard) to stay clear of plain Option letters; settings schema 13 migrates untouched defaults and leaves custom shortcuts alone.
+- The menu-bar icon keeps the configurable style, scale, and gray-icon settings in native IME mode instead of a fixed template, and a new language-bar style asset ships.
+
+## [0.2.1] - 2026-12-03
+
+**Fixed**
+
+- CI formatting passes, and a hosted-runner UI test case is isolated into the non-blocking shard.
+
 ## [0.2.0] - 2026-12-03
 
 **Added**
