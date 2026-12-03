@@ -201,6 +201,7 @@
 		E70000000000000000000009 /* THIRD_PARTY_NOTICES.md in Resources */ = {isa = PBXBuildFile; fileRef = E7000000000000000000000A /* THIRD_PARTY_NOTICES.md */; };
 		E700000000000000000000B1 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = E700000000000000000000B2 /* AppIcon.icns */; };
 		E700000000000000000000C1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E700000000000000000000C2 /* Assets.xcassets */; };
+		E700000000000000000000D1 /* EasyKeyInputSourceTemplate.pdf in Resources */ = {isa = PBXBuildFile; fileRef = E700000000000000000000D2 /* EasyKeyInputSourceTemplate.pdf */; };
 		EA200ED3B90B2F1AEBC248D2 /* SettingsRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91DD71E9A302B4C7C36554C6 /* SettingsRepository.swift */; };
 		EE753B023D65F8FFEC665DA5 /* EncodingTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32908DCE05157A886B5C9260 /* EncodingTable.swift */; };
 		F0067873CB7B99377CAEF239 /* StatusMenuBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC3B5721A27DF22E8BFA82AA /* StatusMenuBuilderTests.swift */; };
@@ -337,6 +338,7 @@
 		047457A090BB41EC63BFD4BD /* InputMethodEventAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 019CC0881BB8D87F869000F6 /* InputMethodEventAdapter.swift */; };
 		EA500C02B2466235B7800D53 /* InputMethodKeyCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CD34C7F5CF7A97FA75C6721 /* InputMethodKeyCode.swift */; };
 		EFEA623AF60B9BAE68F0A29F /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = E700000000000000000000B2 /* AppIcon.icns */; };
+		EFEA624AF60B9BAE68F0A29F /* EasyKeyInputSourceTemplate.pdf in Resources */ = {isa = PBXBuildFile; fileRef = E700000000000000000000D2 /* EasyKeyInputSourceTemplate.pdf */; };
 		FA3FE9E4B9E0D2F4045B4EA9 /* EasyEngineCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = E9DAB27F89404EF8AAF37788 /* EasyEngineCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		2B44E4696DE85543EC588AE6 /* EasyEngineCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E9DAB27F89404EF8AAF37788 /* EasyEngineCore.framework */; };
 		5633A90A6BECDFDB532D4EA6 /* EasyKeyInputMethod.app in Embed Input Method */ = {isa = PBXBuildFile; fileRef = 503E31311041369A7AC96774 /* EasyKeyInputMethod.app */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
@@ -667,6 +669,7 @@
 		E7000000000000000000000A /* THIRD_PARTY_NOTICES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = ../THIRD_PARTY_NOTICES.md; sourceTree = "<group>"; };
 		E700000000000000000000B2 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = Resources/AppIcon.icns; sourceTree = "<group>"; };
 		E700000000000000000000C2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E700000000000000000000D2 /* EasyKeyInputSourceTemplate.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = Resources/EasyKeyInputSourceTemplate.pdf; sourceTree = "<group>"; };
 		E765CF41215E757AB3F902B3 /* EasyKeySettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EasyKeySettings.swift; sourceTree = "<group>"; };
 		E9DAB27F89404EF8AAF37788 /* EasyEngineCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = EasyEngineCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		EAA7DF5B9D9CC1EABEE70260 /* VietnameseCharacters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VietnameseCharacters.swift; sourceTree = "<group>"; };
@@ -929,6 +932,7 @@
 				E70000000000000000000008 /* NOTICE */,
 				E7000000000000000000000A /* THIRD_PARTY_NOTICES.md */,
 				E700000000000000000000B2 /* AppIcon.icns */,
+				E700000000000000000000D2 /* EasyKeyInputSourceTemplate.pdf */,
 				E700000000000000000000C2 /* Assets.xcassets */,
 			);
 			path = EasyKeyApp;
@@ -1771,6 +1775,7 @@
 				E70000000000000000000007 /* NOTICE in Resources */,
 				E70000000000000000000009 /* THIRD_PARTY_NOTICES.md in Resources */,
 				E700000000000000000000B1 /* AppIcon.icns in Resources */,
+				E700000000000000000000D1 /* EasyKeyInputSourceTemplate.pdf in Resources */,
 				E700000000000000000000C1 /* Assets.xcassets in Resources */,
 				A10B00000000000000000004 /* Localizable.xcstrings in Resources */,
 			);
@@ -1788,6 +1793,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				EFEA623AF60B9BAE68F0A29F /* AppIcon.icns in Resources */,
+				EFEA624AF60B9BAE68F0A29F /* EasyKeyInputSourceTemplate.pdf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2275,7 +2281,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				DEFINES_MODULE = YES;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
@@ -2288,7 +2294,7 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = one.ifelse.easykeyKit;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -2333,7 +2339,7 @@
 				CODE_SIGN_ENTITLEMENTS = EasyKeyApp/EasyKeyApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				EASYKEY_PRIVACY_POLICY_URL = "";
 				EASYKEY_SUPPORT_URL = "https://github.com/jonaskahn/EasyKey";
 				GENERATE_INFOPLIST_FILE = NO;
@@ -2342,7 +2348,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = one.ifelse.easykey;
 				PRODUCT_NAME = EasyKey;
 				SPARKLE_FEED_URL = "https://jonaskahn.github.io/EasyKey/appcast.xml";
@@ -2372,14 +2378,14 @@
 				CODE_SIGN_ENTITLEMENTS = EasyKeyLoginHelper/EasyKeyLoginHelper.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = EasyKeyLoginHelper/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = one.ifelse.easykey.LoginHelper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -2407,7 +2413,7 @@
 				CODE_SIGN_ENTITLEMENTS = EasyKeyApp/EasyKeyApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				EASYKEY_PRIVACY_POLICY_URL = "";
 				EASYKEY_SUPPORT_URL = "https://github.com/jonaskahn/EasyKey";
 				GENERATE_INFOPLIST_FILE = NO;
@@ -2416,7 +2422,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = one.ifelse.easykey;
 				PRODUCT_NAME = EasyKey;
 				SPARKLE_FEED_URL = "https://jonaskahn.github.io/EasyKey/appcast.xml";
@@ -2430,7 +2436,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				DEFINES_MODULE = YES;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
@@ -2443,7 +2449,7 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.easykey.EasyEngineCore;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -2459,14 +2465,14 @@
 				CODE_SIGN_ENTITLEMENTS = EasyKeyLoginHelper/EasyKeyLoginHelper.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = EasyKeyLoginHelper/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = one.ifelse.easykey.LoginHelper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -2478,7 +2484,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				DEFINES_MODULE = YES;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
@@ -2491,7 +2497,7 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = one.ifelse.easykeyKit;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -2519,7 +2525,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				DEFINES_MODULE = YES;
 				DYLIB_COMPATIBILITY_VERSION = 1;
 				DYLIB_CURRENT_VERSION = 1;
@@ -2532,7 +2538,7 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.easykey.EasyEngineCore;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -2548,14 +2554,14 @@
 				CODE_SIGN_ENTITLEMENTS = EasyKeyInputMethod/EasyKeyInputMethod.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = EasyKeyInputMethod/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = one.ifelse.inputmethod.EasyKey;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -2570,14 +2576,14 @@
 				CODE_SIGN_ENTITLEMENTS = EasyKeyInputMethod/EasyKeyInputMethod.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = EasyKeyInputMethod/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.2.0;
+				MARKETING_VERSION = 0.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = one.ifelse.inputmethod.EasyKey;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

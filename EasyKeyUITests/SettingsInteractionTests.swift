@@ -252,6 +252,149 @@ final class SettingsInteractionTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["SettingsDetail"].waitForExistence(timeout: 10))
     }
 
+    // MARK: - Native Mode Control Availability
+
+    /// In IME mode every Accessibility-dependent control must be genuinely
+    /// disabled while permission-free settings stay editable.
+    func testNativeModeDisablesAccessibilityControlsAndKeepsPanelShortcutsEditable() {
+        launchToSection("typing")
+
+        // Baseline: with Accessibility available the same controls are live, so
+        // the later assertions prove the disable comes from the backend switch.
+        XCTAssertTrue(recordButton("TypingSwitchLanguageRecorder").isEnabled)
+        XCTAssertTrue(recordButton("TypingRestoreWordRecorder").isEnabled)
+        XCTAssertTrue(app.switches["TypingIgnoreFunctionKeysToggle"].isEnabled)
+        XCTAssertTrue(app.popUpButtons["InputBackendPicker"].exists)
+
+        // Seed an enabled macro and turn expansion on before switching, so the
+        // disabled state is proven against saved-enabled values.
+        navigate(to: "macros")
+        seedEnabledMacro()
+        XCTAssertTrue(app.switches["MacrosEnableToggle"].isEnabled)
+
+        navigate(to: "typing")
+        switchToNativeBackend()
+
+        XCTAssertFalse(recordButton("TypingSwitchLanguageRecorder").isEnabled)
+        XCTAssertFalse(recordButton("TypingRestoreWordRecorder").isEnabled)
+        XCTAssertFalse(app.switches["TypingIgnoreFunctionKeysToggle"].isEnabled)
+        // The picker itself is never what blocks leaving IME mode.
+        XCTAssertTrue(app.popUpButtons["InputBackendPicker"].exists)
+
+        navigate(to: "translation")
+        XCTAssertTrue(recordButton("TranslationShortcutRecorder").isEnabled, "the panel shortcut needs no Accessibility")
+        XCTAssertFalse(app.switches["TranslationCmdCDoublePressToggle"].isEnabled)
+        let windowSlider = app.descendants(matching: .any)["TranslationCmdCDoublePressWindowSlider"].firstMatch
+        XCTAssertFalse(windowSlider.exists && windowSlider.isEnabled, "a rendered window slider is disabled")
+
+        navigate(to: "clipboard")
+        XCTAssertTrue(recordButton("ClipboardShortcutRecorder").isEnabled)
+        XCTAssertFalse(app.popUpButtons["ClipboardSelectionActionPicker"].isEnabled)
+
+        navigate(to: "macros")
+        XCTAssertFalse(app.switches["MacrosEnableToggle"].isEnabled)
+        XCTAssertFalse(app.switches["MacroAutoCapitalizeToggle"].isEnabled)
+        XCTAssertFalse(app.checkBoxes["MacroRegistryToggle-zz"].isEnabled)
+
+        navigate(to: "behavior")
+        XCTAssertFalse(app.buttons["AddApplications-compatibilityMode"].isEnabled)
+        XCTAssertFalse(app.staticTexts["DropApplications-compatibilityMode"].isEnabled, "drops are refused too")
+        XCTAssertTrue(app.buttons["AddApplications-ignored"].isEnabled, "the ignored list stays editable")
+
+        navigate(to: "system")
+        XCTAssertFalse(app.switches["SystemGrayMenuIconToggle"].isEnabled)
+        XCTAssertFalse(app.popUpButtons["SystemMenuBarIconStylePicker"].isEnabled)
+        XCTAssertTrue(app.popUpButtons["SystemMenuBarIconScalePicker"].isEnabled)
+
+        // Switching back restores every control and keeps the seeded macro.
+        navigate(to: "typing")
+        switchToAccessibilityBackend()
+        XCTAssertTrue(recordButton("TypingSwitchLanguageRecorder").isEnabled)
+        navigate(to: "system")
+        XCTAssertTrue(app.switches["SystemGrayMenuIconToggle"].isEnabled)
+        XCTAssertTrue(app.popUpButtons["SystemMenuBarIconStylePicker"].isEnabled)
+        navigate(to: "macros")
+        XCTAssertTrue(app.switches["MacrosEnableToggle"].isEnabled)
+        XCTAssertTrue(app.checkBoxes["MacroRegistryToggle-zz"].isEnabled)
+        XCTAssertFalse(app.checkBoxes["MacroRegistryToggle-zz"].value as? String == "0", "the macro stayed enabled")
+    }
+
+    /// The identifier lands on the label, the Record button, and the Clear
+    /// button; only the button reflects whether the row can be recorded.
+    private func recordButton(_ identifier: String) -> XCUIElement {
+        app.buttons.matching(identifier: identifier).firstMatch
+    }
+
+    private func element(_ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any)[identifier].firstMatch
+    }
+
+    private func navigate(to section: String) {
+        let item = element("SettingsSection-\(section)")
+        XCTAssertTrue(app.reveal(item), "sidebar item \(section) must exist")
+        item.clickWhenHittable()
+        sleep(1)
+        XCTAssertTrue(app.descendants(matching: .any)["SettingsDetail"].waitForExistence(timeout: 10))
+    }
+
+    private func switchToBackend(_ label: String) {
+        let picker = app.popUpButtons["InputBackendPicker"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        picker.clickWhenHittable()
+        let option = app.menuItems[label]
+        guard option.waitForExistence(timeout: 5) else {
+            return XCTFail("backend option \(label) missing")
+        }
+        option.clickWhenHittable()
+        sleep(2)
+    }
+
+    private func switchToNativeBackend() {
+        switchToBackend("Native input method (IME)")
+        // The fake manager may report an install failure; the saved native
+        // backend already suppresses capabilities, which is what this test
+        // asserts on. Never let the fake claim a successful install.
+        XCTAssertTrue(
+            element("NativeInputMethodStatus").waitForExistence(timeout: 10)
+                || element("InputMethodSetupError").waitForExistence(timeout: 5),
+            "native mode keeps its setup surface visible"
+        )
+    }
+
+    private func switchToAccessibilityBackend() {
+        switchToBackend("Accessibility")
+    }
+
+    /// Seeds one enabled macro through the normal add/save flow so the registry
+    /// toggle exists and is exercised with a saved enabled value.
+    private func seedEnabledMacro() {
+        let addButton = app.buttons.matching(NSPredicate(format: "label == 'Add'")).firstMatch
+        XCTAssertTrue(addButton.waitForExistence(timeout: 10), "macros add button must exist")
+        addButton.clickWhenHittable()
+
+        let triggerField = element("MacroEditorTrigger")
+        XCTAssertTrue(triggerField.waitForExistence(timeout: 5), "the macro editor sheet must open")
+        triggerField.clickWhenHittable()
+        triggerField.typeText("zz")
+
+        let expansionView = element("MacroEditorExpansion")
+        XCTAssertTrue(expansionView.waitForExistence(timeout: 5))
+        expansionView.clickWhenHittable()
+        expansionView.typeText("seed")
+
+        let saveButton = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Save'")).firstMatch
+        XCTAssertTrue(saveButton.waitForExistence(timeout: 5))
+        saveButton.clickWhenHittable()
+        sleep(1)
+
+        // Saved enabled, so native mode's disable paths are exercised on a
+        // value that is genuinely on.
+        let enableToggle = app.switches["MacrosEnableToggle"]
+        XCTAssertTrue(enableToggle.waitForExistence(timeout: 5))
+        enableToggle.clickWhenHittable()
+        sleep(1)
+    }
+
     func testAllSectionsLoadInSequence() {
         let sections = ["typing", "encoding", "translation", "clipboard", "macros", "smartSwitch", "behavior", "system", "about"]
         for section in sections {

@@ -103,7 +103,7 @@ public struct TranslationOptions: Codable, Equatable, Sendable {
 
     public init(
         preferredProviderID: TranslationProviderID? = .apple,
-        shortcut: Shortcut = Shortcut(keyCode: 8, modifiers: [.option]),
+        shortcut: Shortcut = Shortcut(keyCode: 9, modifiers: [.option, .shift]),
         defaultSourceLanguage: TranslationLanguage? = nil,
         openAIModelIdentifier: String = TranslationOptions.defaultOpenAIModelIdentifier,
         anthropicModelIdentifier: String = TranslationOptions.defaultAnthropicModelIdentifier,
@@ -151,7 +151,8 @@ public struct TranslationOptions: Codable, Equatable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let decodedProviderID = try container.decodeIfPresent(TranslationProviderID.self, forKey: .preferredProviderID)
         preferredProviderID = decodedProviderID == .automatic ? nil : decodedProviderID
-        shortcut = try container.decodeIfPresent(Shortcut.self, forKey: .shortcut) ?? Shortcut(keyCode: 8, modifiers: [.option])
+        shortcut = try container.decodeIfPresent(Shortcut.self, forKey: .shortcut)
+            ?? Shortcut(keyCode: 9, modifiers: [.option, .shift])
         defaultSourceLanguage = try container.decodeIfPresent(TranslationLanguage.self, forKey: .defaultSourceLanguage)
         openAIModelIdentifier = try container.decodeIfPresent(String.self, forKey: .openAIModelIdentifier)
             ?? Self.defaultOpenAIModelIdentifier

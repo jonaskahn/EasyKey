@@ -114,6 +114,11 @@ final class KeyboardInputPipeline {
         cmdCDoublePressDetector.clearHandler()
     }
 
+    /// Test seam: whether a Command-C double-press handler is installed.
+    var hasCmdCDoublePressHandler: Bool {
+        cmdCDoublePressDetector.isHandlerInstalled
+    }
+
     var activeApplicationBundleIdentifier: String? {
         activeBundleIdentifier
     }

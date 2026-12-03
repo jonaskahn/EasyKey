@@ -240,4 +240,98 @@ final class ShortcutKeyCaptureTests: XCTestCase {
         hostingView.layoutSubtreeIfNeeded()
         XCTAssertNotNil(hostingView)
     }
+
+    // A backend switch disables the recorder mid-capture. SwiftUI's `.disabled`
+    // alone does not stop an already-recording KeyCaptureView, so the
+    // representable must stop it and refuse the pending key event.
+    @MainActor
+    func testDisabledWhileRecording_DoesNotChangeBoundShortcut() throws {
+        let model = RecorderProbeModel(recording: true)
+        let hostingView = host(model: model)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        let captureView = try XCTUnwrap(model.captureView(in: hostingView))
+        XCTAssertTrue(captureView.isRecording)
+
+        model.isEnabled = false
+        RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+
+        XCTAssertFalse(captureView.isRecording, "a disabled recorder stops recording")
+        captureView.keyDown(with: modifiedKeyEvent(keyCode: 1))
+
+        XCTAssertEqual(model.shortcut, .none, "the disabled row must not rebind the shortcut")
+    }
+
+    @MainActor
+    func testDisabledBeforeCreation_NeverRecordsOrCaptures() throws {
+        let model = RecorderProbeModel(recording: true)
+        model.isEnabled = false
+        let hostingView = host(model: model)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        let captureView = try XCTUnwrap(model.captureView(in: hostingView))
+
+        XCTAssertFalse(captureView.isRecording)
+        captureView.keyDown(with: modifiedKeyEvent(keyCode: 1))
+
+        XCTAssertEqual(model.shortcut, .none)
+    }
+
+    @MainActor
+    private func host(model: RecorderProbeModel) -> NSHostingView<RecorderProbe> {
+        let view = NSHostingView(rootView: RecorderProbe(model: model))
+        view.frame = NSRect(x: 0, y: 0, width: 300, height: 60)
+        view.layoutSubtreeIfNeeded()
+        return view
+    }
+
+    private func modifiedKeyEvent(keyCode: UInt16) -> NSEvent {
+        NSEvent.keyEvent(
+            with: .keyDown,
+            location: .zero,
+            modifierFlags: [.shift],
+            timestamp: 0,
+            windowNumber: 0,
+            context: nil,
+            characters: "a",
+            charactersIgnoringModifiers: "a",
+            isARepeat: false,
+            keyCode: keyCode
+        )!
+    }
+}
+
+@MainActor
+private final class RecorderProbeModel: ObservableObject {
+    @Published var isRecording: Bool
+    @Published var shortcut: Shortcut = .none
+    @Published var isEnabled = true
+
+    init(recording: Bool) {
+        isRecording = recording
+    }
+
+    func captureView(in hostingView: NSView) -> KeyCaptureView? {
+        findCaptureView(in: hostingView)
+    }
+
+    private func findCaptureView(in view: NSView) -> KeyCaptureView? {
+        if let capture = view as? KeyCaptureView {
+            return capture
+        }
+        for subview in view.subviews {
+            if let found = findCaptureView(in: subview) {
+                return found
+            }
+        }
+        return nil
+    }
+}
+
+@MainActor
+private struct RecorderProbe: View {
+    @ObservedObject var model: RecorderProbeModel
+
+    var body: some View {
+        ShortcutKeyCapture(isRecording: $model.isRecording, shortcut: $model.shortcut)
+            .disabled(!model.isEnabled)
+    }
 }

@@ -53,13 +53,17 @@ struct MacroSettingsView: View {
                             : .backendUnavailableReason,
                         isOn: setting(\.macro.enabled)
                     )
+                    .accessibilityIdentifier("MacrosEnableToggle")
                     .disabled(!coordinator.inputCapabilities.allowsAccessibilityFeatures)
                     settingToggle(
                         .macrosAutoCapitalize,
-                        description: .macrosAutoCapitalizeDescription,
+                        description: coordinator.inputCapabilities.allowsAccessibilityFeatures
+                            ? L10nKey.macrosAutoCapitalizeDescription
+                            : .backendUnavailableReason,
                         isOn: setting(\.macro.autoCapitalize)
                     )
-                    .disabled(!settingsStore.settings.macro.enabled)
+                    .accessibilityIdentifier("MacroAutoCapitalizeToggle")
+                    .disabled(!settingsStore.settings.macro.enabled || !coordinator.inputCapabilities.allowsAccessibilityFeatures)
                 } header: {
                     Text(localization.string(.macrosExpansion))
                 } footer: {
@@ -81,7 +85,9 @@ struct MacroSettingsView: View {
                             HStack {
                                 Toggle("", isOn: enabledBinding(for: macro))
                                     .labelsHidden()
+                                    .accessibilityIdentifier("MacroRegistryToggle-\(macro.trigger)")
                                     .accessibilityLabel(localization.format(.macrosEnableTrigger, macro.trigger))
+                                    .disabled(!coordinator.inputCapabilities.allowsAccessibilityFeatures)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(macro.trigger)
                                         .fontWeight(.semibold)

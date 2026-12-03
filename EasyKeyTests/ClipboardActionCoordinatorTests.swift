@@ -168,6 +168,44 @@ final class ClipboardActionCoordinatorTests: XCTestCase {
         XCTAssertFalse(pasted)
     }
 
+    func testNativeModeSelectingEntryCopiesWithoutSynthesizingPaste() {
+        var written: [String] = []
+        var pasted = false
+        let coordinator = makeCoordinator(
+            write: { entry in written.append(entry.items.first?.preview.primaryText ?? "") },
+            close: {},
+            reactivate: { true },
+            synthesize: { pasted = true; return true }
+        )
+        coordinator.setPasteAvailable(false)
+
+        // The saved preference is still pasteImmediately; the model passes the
+        // effective copyOnly action while Accessibility is unavailable.
+        coordinator.perform(entry(), action: .copyOnly)
+
+        XCTAssertEqual(written, ["hi"])
+        XCTAssertFalse(pasted, "native mode must not synthesize Command-V")
+        XCTAssertNil(coordinator.lastError)
+    }
+
+    func testSavedPastePreferenceReturnsWhenAccessibilityReturns() {
+        var pasted = false
+        let coordinator = makeCoordinator(
+            write: { _ in },
+            close: {},
+            reactivate: { true },
+            synthesize: { pasted = true; return true }
+        )
+        coordinator.setPasteAvailable(false)
+        coordinator.perform(entry(), action: .copyOnly)
+        XCTAssertFalse(pasted)
+
+        coordinator.setPasteAvailable(true)
+        coordinator.perform(entry(), action: .pasteImmediately)
+
+        XCTAssertTrue(pasted)
+    }
+
     private func entry() -> ClipboardEntry {
         let item = ClipboardItem(
             kind: .text,

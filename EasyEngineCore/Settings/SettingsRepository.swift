@@ -99,7 +99,9 @@ public final class SettingsRepository {
             AppLog.error(.settings, "Import rejected: unsupported settings schema version \(decoded.schemaVersion)")
             throw SettingsRepositoryError.unsupportedSchemaVersion(decoded.schemaVersion)
         }
-        settings = SettingsRepository.migrate(decoded)
+        // Import runs the same per-version migrations as loading, so an older
+        // exported document lands with current defaults for untouched fields.
+        settings = SettingsRepository.decodeSupportedSettings(from: data) ?? SettingsRepository.migrate(decoded)
         diagnostic.entries.append(.init(severity: .info, message: "Settings imported successfully"))
         scheduleSave()
         AppLog.info(.settings, "Imported settings from \(url.lastPathComponent)")

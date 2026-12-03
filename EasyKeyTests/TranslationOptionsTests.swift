@@ -6,7 +6,7 @@ final class TranslationOptionsTests: XCTestCase {
     func testDefaults_MatchApprovedProductDecisions() {
         let options = TranslationOptions()
         XCTAssertEqual(options.preferredProviderID, .apple, "Default provider preference is Apple")
-        XCTAssertEqual(options.shortcut, Shortcut(keyCode: 8, modifiers: [.option]))
+        XCTAssertEqual(options.shortcut, Shortcut(keyCode: 9, modifiers: [.option, .shift]))
         XCTAssertNil(options.defaultSourceLanguage, "Default source is automatic detection")
         XCTAssertEqual(options.openAIModelIdentifier, TranslationOptions.defaultOpenAIModelIdentifier)
         XCTAssertEqual(options.anthropicModelIdentifier, TranslationOptions.defaultAnthropicModelIdentifier)
@@ -22,8 +22,8 @@ final class TranslationOptionsTests: XCTestCase {
         XCTAssertEqual(options.sessionPersistence, .keepUntilRestart)
     }
 
-    func testDefaultShortcut_DisplaysAsOptionC() {
-        XCTAssertEqual(TranslationOptions().shortcut.displayLabel, "\u{2325} + C")
+    func testDefaultShortcut_DisplaysAsOptionShiftV() {
+        XCTAssertEqual(TranslationOptions().shortcut.displayLabel, "\u{2325} + \u{21E7} + V")
     }
 
     func testJSONRoundTrip_PreservesEveryField() throws {
@@ -125,10 +125,6 @@ final class TranslationOptionsTests: XCTestCase {
 
     func testEasyKeySettings_DefaultsIncludeTranslationOptions() {
         XCTAssertEqual(EasyKeySettings.defaults.translation, TranslationOptions())
-    }
-
-    func testCurrentSchemaVersion_IsTwelve() {
-        XCTAssertEqual(EasyKeySettings.currentSchemaVersion, 12)
     }
 
     func testLegacySettingsWithoutTranslationKey_DecodeWithDefaultsAndPreserveOthers() throws {

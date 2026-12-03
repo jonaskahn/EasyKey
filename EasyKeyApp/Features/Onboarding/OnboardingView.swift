@@ -132,6 +132,13 @@ struct OnboardingStepContent: View {
         settingsStore.settings.system.inputBackend
     }
 
+    /// A live native source suppresses Accessibility even when the saved
+    /// backend is the legacy one, so the grant action must follow the
+    /// effective capabilities rather than the stored preference.
+    private var accessibilityFeaturesAvailable: Bool {
+        coordinator.inputCapabilities.allowsAccessibilityFeatures
+    }
+
     var body: some View {
         switch step {
         case 0:
@@ -142,7 +149,7 @@ struct OnboardingStepContent: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text(localization.string(.onboardingAccessibilityBody))
                     .fixedSize(horizontal: false, vertical: true)
-                if backend == .nativeIME {
+                if !accessibilityFeaturesAvailable {
                     Text(localization.string(.onboardingNativeBody))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -206,7 +213,18 @@ struct OnboardingStepContent: View {
                 .formStyle(.grouped)
                 .scrollDisabled(true)
 
-                HealthPill(health: coordinator.keyboardHealth, paused: coordinator.keyboardPaused)
+                if accessibilityFeaturesAvailable {
+                    HealthPill(health: coordinator.keyboardHealth, paused: coordinator.keyboardPaused)
+                } else {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(coordinator.inputStatusTitle)
+                            .fontWeight(.semibold)
+                        Text(localization.string(.backendUnavailableReason))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 Text(localization.string(.onboardingReadyBody))
                     .foregroundStyle(.secondary)
             }

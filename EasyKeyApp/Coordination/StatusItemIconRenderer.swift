@@ -38,6 +38,19 @@ enum StatusItemIconRenderer {
         return rendered
     }
 
+    /// Shared rectangular logo used by both native surfaces: the installed
+    /// Input Source icon and the app's status item. Monochrome by design, so
+    /// `grayMenuIcon` and `menuBarIconStyle` do not apply. Returns nil when the
+    /// bundled PDF is missing rather than substituting a generic glyph.
+    static func nativeInputSourceImage(scale: CGFloat) -> NSImage? {
+        guard let pdfURL = Bundle.main.url(forResource: "EasyKeyInputSourceTemplate", withExtension: "pdf"),
+              let image = NSImage(contentsOf: pdfURL)
+        else { return nil }
+        image.size = NSSize(width: 24 * scale, height: 16 * scale)
+        image.isTemplate = true
+        return image
+    }
+
     static func menuBarImage(
         named name: String,
         asTemplate: Bool,

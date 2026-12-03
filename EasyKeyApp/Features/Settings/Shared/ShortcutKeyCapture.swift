@@ -6,30 +6,36 @@ import SwiftUI
 struct ShortcutKeyCapture: NSViewRepresentable {
     @Binding var isRecording: Bool
     @Binding var shortcut: Shortcut
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeNSView(context _: Context) -> KeyCaptureView {
         let view = KeyCaptureView()
-        view.capture = { shortcut in
-            self.shortcut = shortcut
-            isRecording = false
-        }
-        view.cancel = { isRecording = false }
-        view.isRecording = isRecording
+        configure(view)
         return view
     }
 
     func updateNSView(_ view: KeyCaptureView, context _: Context) {
-        view.capture = { shortcut in
-            self.shortcut = shortcut
-            isRecording = false
-        }
-        view.cancel = { isRecording = false }
-        view.isRecording = isRecording
-        if isRecording {
+        configure(view)
+        if view.isRecording {
             DispatchQueue.main.async { view.becomeFirstResponderIfPossible() }
         } else {
             DispatchQueue.main.async { view.resignIfFirstResponder() }
         }
+    }
+
+    /// `isRecording` only takes effect while the row is enabled: a disabled
+    /// recorder must not capture key events even if it was recording already.
+    private func configure(_ view: KeyCaptureView) {
+        view.capture = { [self] shortcut in
+            guard isEnabled else { return }
+            self.shortcut = shortcut
+            isRecording = false
+        }
+        view.cancel = { [self] in
+            guard isEnabled else { return }
+            isRecording = false
+        }
+        view.isRecording = isRecording && isEnabled
     }
 }
 

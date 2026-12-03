@@ -60,7 +60,8 @@ extension AppCoordinator {
             }
         }
         statusItemController.onLeftClick = { [weak self] in
-            self?.togglePopover()
+            guard let self else { return }
+            handleStatusItemLeftClick()
         }
         statusItemController.onPopoverClosed = { [weak self] in
             self?.translation.handleMenuPopoverClosed()
@@ -162,12 +163,34 @@ extension AppCoordinator {
         if !capabilities.allowsAccessibilityFeatures {
             keyboardService.stop()
             keyboardPaused = false
+            // The left-click popover cannot render useful legacy controls in
+            // this mode; never leave one onscreen across a backend switch.
+            statusItemController.closePopover()
         }
         translation.applyCapabilities(capabilities)
         clipboard.applyCapabilities(capabilities)
         applyDoubleCmdCBinding(capabilities)
         updateStatusItem()
         statusItemController.refreshPopoverContent(coordinator: self)
+    }
+
+    /// In IME mode the app icon becomes the language switch itself: no
+    /// popover, no permission prompt, no OS source change, no event tap.
+    /// Right-click keeps the context menu through the controller.
+    private func handleStatusItemLeftClick() {
+        guard !inputCapabilities.allowsAccessibilityFeatures else {
+            togglePopover()
+            return
+        }
+        if statusItemController.isPopoverShown {
+            statusItemController.closePopover()
+        }
+        let next: InputLanguage = settingsStore.settings.input.language == .vietnamese
+            ? .english
+            : .vietnamese
+        setLanguage(next)
+        // The separate IME process reads the settings file, so persist now.
+        Task { await settingsStore.saveNow() }
     }
 
     func applyDoubleCmdCBinding(_ capabilities: InputCapabilities) {

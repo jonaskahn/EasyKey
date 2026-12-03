@@ -88,6 +88,30 @@ final class SettingsRepositoryEdgeCaseTests: XCTestCase {
         XCTAssertThrowsError(try repo.import(from: directory.appendingPathComponent("nonexistent.json")))
     }
 
+    func testImportSchema12DocumentMigratesShortcutDefaultsAndKeepsPreferences() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        var legacy = EasyKeySettings.defaults
+        legacy.schemaVersion = 12
+        legacy.input.inputMethod = .vni
+        legacy.typing.spellCheck = false
+        legacy.translation.shortcut = Shortcut(keyCode: 8, modifiers: [.option])
+        legacy.clipboard.shortcut = Shortcut(keyCode: 9, modifiers: [.option])
+        let importURL = directory.appendingPathComponent("legacy.json")
+        try JSONEncoder().encode(legacy).write(to: importURL)
+
+        let repo = SettingsRepository(fileURL: directory.appendingPathComponent("settings.json"))
+        _ = try repo.import(from: importURL)
+
+        XCTAssertEqual(repo.settings.translation.shortcut, Shortcut(keyCode: 9, modifiers: [.option, .shift]))
+        XCTAssertEqual(repo.settings.clipboard.shortcut, Shortcut(keyCode: 8, modifiers: [.option, .shift]))
+        XCTAssertEqual(repo.settings.input.inputMethod, .vni, "imported preferences are not reset")
+        XCTAssertFalse(repo.settings.typing.spellCheck, "unrelated imported preferences survive")
+        XCTAssertEqual(repo.settings.schemaVersion, EasyKeySettings.currentSchemaVersion)
+    }
+
     func testImportRejectsFutureSchemaAndPreservesCurrentSettings() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

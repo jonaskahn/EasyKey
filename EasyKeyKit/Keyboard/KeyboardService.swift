@@ -252,6 +252,11 @@ public final class KeyboardService {
         }
     }
 
+    /// Test seam: whether a Command-C double-press handler is installed.
+    var hasCmdCDoublePressHandler: Bool {
+        processingQueue.sync { pipeline.hasCmdCDoublePressHandler }
+    }
+
     public func medianCallbackLatencyNanoseconds() -> UInt64? {
         processingQueue.sync { diagnosticsRecorder.medianCallbackLatencyNanoseconds }
     }

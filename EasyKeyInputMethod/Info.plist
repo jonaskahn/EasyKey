@@ -40,7 +40,9 @@
 	<array>
 		<string>Latn</string>
 	</array>
+	<key>TISIconIsTemplate</key>
+	<true/>
 	<key>tsInputMethodIconFileKey</key>
-	<string>AppIcon.icns</string>
+	<string>EasyKeyInputSourceTemplate.pdf</string>
 </dict>
 </plist>

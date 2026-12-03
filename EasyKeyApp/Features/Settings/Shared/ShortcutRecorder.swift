@@ -8,6 +8,7 @@ struct ShortcutRecorder: View {
     var description: String?
     @Binding var shortcut: Shortcut
     @ObservedObject private var localization = LocalizationStore.shared
+    @Environment(\.isEnabled) private var isEnabled
     @State private var recording = false
 
     var body: some View {
@@ -46,6 +47,13 @@ struct ShortcutRecorder: View {
             .background(ShortcutKeyCapture(isRecording: $recording, shortcut: $shortcut))
         } label: {
             SettingsControlLabel(title: label, description: description)
+        }
+        // A backend switch can disable the recorder mid-capture; stop recording
+        // so a now-disabled row cannot rebind the shortcut.
+        .onChange(of: isEnabled) { _, enabled in
+            if !enabled {
+                recording = false
+            }
         }
     }
 }

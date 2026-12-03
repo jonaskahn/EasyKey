@@ -14,7 +14,7 @@ public struct ClipboardOptions: Codable, Equatable, Sendable {
 
     public init(
         isCaptureEnabled: Bool = false,
-        shortcut: Shortcut = Shortcut(keyCode: 9, modifiers: [.option]),
+        shortcut: Shortcut = Shortcut(keyCode: 8, modifiers: [.option, .shift]),
         selectionAction: ClipboardSelectionAction = .pasteImmediately,
         maximumEntryCount: Int = 100,
         retentionDays: Int = 7,

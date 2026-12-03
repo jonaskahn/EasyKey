@@ -57,7 +57,7 @@ struct TranslationSettingsView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                if model.cmdCDoublePressEnabled && model.captureShortcutsAvailable {
+                if model.cmdCDoublePressEnabled {
                     HStack {
                         Text(localization.format(
                             .translationSettingsCmdCDoublePressWindow,
@@ -67,6 +67,7 @@ struct TranslationSettingsView: View {
                         .foregroundStyle(.secondary)
                         Slider(value: cmdCDoublePressWindowBinding, in: 200 ... 800, step: 50)
                             .accessibilityIdentifier(TranslationSettingsAccessibility.cmdCDoublePressWindowSlider)
+                            .disabled(!model.captureShortcutsAvailable)
                     }
                 }
 
@@ -97,13 +98,10 @@ struct TranslationSettingsView: View {
 
                 ShortcutRecorder(
                     label: localization.string(.translationSettingsShortcut),
-                    description: model.captureShortcutsAvailable
-                        ? localization.string(.translationSettingsShortcutDescription)
-                        : localization.string(.translationSettingsShortcutDescription)
-                        + " " + localization.string(.backendUnavailableReason),
+                    description: localization.string(.translationSettingsShortcutDescription),
                     shortcut: shortcutBinding
                 )
-                .disabled(!model.captureShortcutsAvailable)
+                .accessibilityIdentifier("TranslationShortcutRecorder")
                 shortcutStatus
             } header: {
                 Text(localization.string(.translationSettingsGeneral))
@@ -214,6 +212,8 @@ struct TranslationSettingsView: View {
         Binding(get: { model.showInMenuPopover }, set: model.setShowInMenuPopover)
     }
 
+    /// The panel shortcut never needs Accessibility, so only double-Cmd-C is
+    /// reported as unavailable; the saved preference is left untouched.
     private var cmdCDoublePressEnabledBinding: Binding<Bool> {
         Binding(
             get: { model.cmdCDoublePressEnabled && model.captureShortcutsAvailable },

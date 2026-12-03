@@ -62,6 +62,19 @@ final class InputMethodSettingsReaderTests: XCTestCase {
         XCTAssertEqual(reader.settings.input.encoding, .cp1258)
     }
 
+    func testSchema12DocumentLoadsWithMigratedShortcutDefaults() throws {
+        var legacy = EasyKeySettings.defaults
+        legacy.schemaVersion = 12
+        legacy.translation.shortcut = Shortcut(keyCode: 8, modifiers: [.option])
+        legacy.clipboard.shortcut = Shortcut(keyCode: 9, modifiers: [.option])
+        try write(legacy)
+
+        let reader = InputMethodSettingsReader(fileURL: settingsURL)
+
+        XCTAssertEqual(reader.settings.translation.shortcut, Shortcut(keyCode: 9, modifiers: [.option, .shift]))
+        XCTAssertEqual(reader.settings.clipboard.shortcut, Shortcut(keyCode: 8, modifiers: [.option, .shift]))
+    }
+
     func testFutureSchemaRetainsLastValidSnapshot() throws {
         var settings = EasyKeySettings.defaults
         settings.input.encoding = .tcvn3

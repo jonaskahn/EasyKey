@@ -5,7 +5,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct BehaviorSettingsView: View {
-    enum ApplicationList {
+    enum ApplicationList: String {
         case compatibilityMode
         case ignored
     }
@@ -46,12 +46,20 @@ struct BehaviorSettingsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
 
+                if !coordinator.inputCapabilities.allowsAccessibilityFeatures {
+                    Text(localization.string(.backendUnavailableReason))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
                 applicationRegistry(
                     bundleIdentifiers: settingsStore.settings.compatibility.compatibilityModeApplicationBundleIdentifiers,
                     emptyMessage: localization.string(.behaviorCompatibilityModeEmpty),
                     list: .compatibilityMode,
                     isDropTargeted: $compatibilityDropTargeted
                 )
+                .disabled(!coordinator.inputCapabilities.allowsAccessibilityFeatures)
             } header: {
                 Text(localization.string(.behaviorCompatibilityMode))
             }
@@ -103,11 +111,13 @@ struct BehaviorSettingsView: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.large)
+            .accessibilityIdentifier("AddApplications-\(list.rawValue)")
 
             Text(localization.string(.behaviorDropApplications))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(isDropTargeted.wrappedValue ? Color.accentColor : .secondary)
                 .frame(maxWidth: .infinity, minHeight: 30)
+                .accessibilityIdentifier("DropApplications-\(list.rawValue)")
                 .overlay {
                     RoundedRectangle(cornerRadius: DesignScale.radiusSM)
                         .strokeBorder(
@@ -175,6 +185,7 @@ struct BehaviorSettingsView: View {
     }
 
     func acceptDrop(_ providers: [NSItemProvider], into list: ApplicationList) -> Bool {
+        guard isAvailable(list) else { return false }
         let matchingProviders = providers.filter { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }
         guard !matchingProviders.isEmpty else { return false }
 
@@ -206,6 +217,7 @@ struct BehaviorSettingsView: View {
     }
 
     func addApplications(at urls: [URL], to list: ApplicationList) {
+        guard isAvailable(list) else { return }
         var bundleIdentifiers: [String] = []
         var invalidNames: [String] = []
         for url in urls {
@@ -240,7 +252,20 @@ struct BehaviorSettingsView: View {
         }
     }
 
+    /// Stored-data lists stay editable; only the compatibility-mode list drives
+    /// the Accessibility pipeline. The ignored list is consumed by the native
+    /// session, so it stays editable in IME mode.
+    private func isAvailable(_ list: ApplicationList) -> Bool {
+        switch list {
+        case .compatibilityMode:
+            coordinator.inputCapabilities.allowsAccessibilityFeatures
+        case .ignored:
+            true
+        }
+    }
+
     func forget(_ bundleIdentifier: String, from list: ApplicationList) {
+        guard isAvailable(list) else { return }
         settingsStore.update { settings in
             switch list {
             case .compatibilityMode:

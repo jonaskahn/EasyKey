@@ -63,6 +63,7 @@ struct TypingSettingsView: View {
                     description: shortcutDescription(.typingSwitchLanguageDescription),
                     shortcut: setting(\.input.switchShortcut)
                 )
+                .accessibilityIdentifier("TypingSwitchLanguageRecorder")
                 .disabled(!coordinator.inputCapabilities.allowsAccessibilityFeatures)
             } header: {
                 Text(localization.string(.typingActiveInput))
@@ -96,9 +97,13 @@ struct TypingSettingsView: View {
                 )
                 settingToggle(
                     .typingIgnoreFunctionKeys,
-                    description: .typingIgnoreFunctionKeysDescription,
+                    description: coordinator.inputCapabilities.allowsAccessibilityFeatures
+                        ? L10nKey.typingIgnoreFunctionKeysDescription
+                        : .backendUnavailableReason,
                     isOn: setting(\.typing.ignoreFunctionKeys)
                 )
+                .accessibilityIdentifier("TypingIgnoreFunctionKeysToggle")
+                .disabled(!coordinator.inputCapabilities.allowsAccessibilityFeatures)
                 settingToggle(
                     .typingRestoreInvalidWord,
                     description: .typingRestoreInvalidWordDescription,
@@ -140,6 +145,7 @@ struct TypingSettingsView: View {
                     description: shortcutDescription(.typingRestoreWordShortcutDescription),
                     shortcut: setting(\.typing.restoreWordShortcut)
                 )
+                .accessibilityIdentifier("TypingRestoreWordRecorder")
                 .disabled(!coordinator.inputCapabilities.allowsAccessibilityFeatures)
             }
             .toggleStyle(.switch)

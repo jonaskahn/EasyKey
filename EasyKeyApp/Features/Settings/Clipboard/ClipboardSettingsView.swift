@@ -59,12 +59,20 @@ struct ClipboardSettingsView: View {
                 description: localization.string(.clipboardAccessShortcutDescription),
                 shortcut: setting(\.clipboard.shortcut)
             )
-            Picker(selection: setting(\.clipboard.selectionAction)) {
+            .accessibilityIdentifier("ClipboardShortcutRecorder")
+            Picker(selection: selectionActionBinding) {
                 Text(localization.string(.clipboardSelectionActionPaste)).tag(ClipboardSelectionAction.pasteImmediately)
                 Text(localization.string(.clipboardSelectionActionCopy)).tag(ClipboardSelectionAction.copyOnly)
             } label: {
-                Text(localization.string(.clipboardSelectionAction))
+                SettingsControlLabel(
+                    title: localization.string(.clipboardSelectionAction),
+                    description: coordinator.inputCapabilities.allowsSyntheticPaste
+                        ? nil
+                        : localization.string(.backendUnavailableReason)
+                )
             }
+            .accessibilityIdentifier("ClipboardSelectionActionPicker")
+            .disabled(!coordinator.inputCapabilities.allowsSyntheticPaste)
             if coordinator.clipboard.hotkeyConflict {
                 Text(localization.string(.clipboardErrorShortcutConflict))
                     .font(.caption)
@@ -149,6 +157,19 @@ struct ClipboardSettingsView: View {
         } footer: {
             Text(localization.string(.clipboardDataLimits))
         }
+    }
+
+    /// While paste synthesis is unavailable the picker shows the effective
+    /// copy-only action without overwriting the saved preference.
+    private var selectionActionBinding: Binding<ClipboardSelectionAction> {
+        Binding(
+            get: {
+                coordinator.inputCapabilities.allowsSyntheticPaste
+                    ? settingsStore.settings.clipboard.selectionAction
+                    : .copyOnly
+            },
+            set: { newValue in settingsStore.update { $0.clipboard.selectionAction = newValue } }
+        )
     }
 
     var persistBinding: Binding<Bool> {

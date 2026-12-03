@@ -345,6 +345,80 @@ final class AppCoordinatorWiringTests: XCTestCase {
         coordinator.statusItemController.onLeftClick?()
     }
 
+    func testNativeLeftClickTogglesLanguageWithoutPopover() {
+        coordinator.settingsStore.update { $0.input.language = .vietnamese }
+        coordinator.applyCapabilitiesToServices(InputCapabilities(backend: .nativeIME))
+
+        coordinator.statusItemController.onLeftClick?()
+        XCTAssertEqual(coordinator.settingsStore.settings.input.language, .english)
+
+        coordinator.statusItemController.onLeftClick?()
+        XCTAssertEqual(coordinator.settingsStore.settings.input.language, .vietnamese)
+        XCTAssertEqual(coordinator.keyboardService.health, .stopped)
+    }
+
+    func testNativeLeftClickTogglesLanguageWithAccessibilityBackendButNativeSource() {
+        coordinator.settingsStore.update { $0.input.language = .vietnamese }
+        coordinator.applyCapabilitiesToServices(InputCapabilities(backend: .accessibility, nativeSourceSelected: true))
+        XCTAssertFalse(coordinator.inputCapabilities.allowsAccessibilityFeatures)
+
+        coordinator.statusItemController.onLeftClick?()
+
+        XCTAssertEqual(coordinator.settingsStore.settings.input.language, .english)
+    }
+
+    func testLegacyLeftClickStillRoutesToPopover() {
+        coordinator.applyCapabilitiesToServices(InputCapabilities(backend: .accessibility))
+
+        coordinator.statusItemController.onLeftClick?()
+
+        XCTAssertTrue(coordinator.inputCapabilities.allowsAccessibilityFeatures)
+        XCTAssertEqual(coordinator.settingsStore.settings.input.language, .vietnamese)
+    }
+
+    func testNativeDoubleCmdCCallbacksCannotRestoreCapture() {
+        coordinator.applyCapabilitiesToServices(InputCapabilities(backend: .nativeIME))
+        coordinator.settingsStore.update {
+            $0.translation.isEnabled = true
+            $0.translation.cmdCDoublePressEnabled = true
+        }
+
+        coordinator.translation.onDoubleCmdCChange?(400, true)
+        coordinator.translation.settingsModel.onCmdCDoublePressChanged?()
+
+        XCTAssertFalse(coordinator.translation.settingsModel.captureShortcutsAvailable)
+        XCTAssertFalse(coordinator.keyboardService.hasCmdCDoublePressHandler)
+        XCTAssertTrue(
+            coordinator.settingsStore.settings.translation.cmdCDoublePressEnabled,
+            "the saved preference is untouched"
+        )
+    }
+
+    func testAccessibilityCapabilitiesRestoreDoubleCmdCHandler() {
+        coordinator.settingsStore.update {
+            $0.translation.isEnabled = true
+            $0.translation.cmdCDoublePressEnabled = true
+        }
+        coordinator.applyCapabilitiesToServices(InputCapabilities(backend: .accessibility))
+
+        XCTAssertTrue(coordinator.keyboardService.hasCmdCDoublePressHandler)
+
+        coordinator.applyCapabilitiesToServices(InputCapabilities(backend: .nativeIME))
+
+        XCTAssertFalse(coordinator.keyboardService.hasCmdCDoublePressHandler)
+    }
+
+    func testRestrictedCapabilitiesCloseAnOpenPopover() {
+        coordinator.applyCapabilitiesToServices(InputCapabilities(backend: .accessibility))
+        var closeCount = 0
+        coordinator.statusItemController.popoverCloseAction = { closeCount += 1 }
+
+        coordinator.applyCapabilitiesToServices(InputCapabilities(backend: .nativeIME))
+
+        XCTAssertFalse(coordinator.inputCapabilities.allowsAccessibilityFeatures)
+        XCTAssertEqual(closeCount, 1, "a backend switch dismisses any open popover")
+    }
+
     func testConfigureStatusItemController_OnAppearanceChange_InvokesUpdateStatusItem() {
         coordinator.statusItemController.onAppearanceChange?()
     }

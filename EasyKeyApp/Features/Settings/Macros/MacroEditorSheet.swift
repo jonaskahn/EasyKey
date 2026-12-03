@@ -21,6 +21,7 @@ struct MacroEditorSheet: View {
 
             Form {
                 TextField(localization.string(.macrosTrigger), text: $trigger)
+                    .accessibilityIdentifier("MacroEditorTrigger")
 
                 Picker(localization.string(.macrosCategory), selection: $category) {
                     Text(localization.string(.languageVietnamese)).tag(MacroCategory.vietnamese)
@@ -30,6 +31,8 @@ struct MacroEditorSheet: View {
                 .pickerStyle(.segmented)
 
                 Toggle(localization.string(.commonEnabled), isOn: $enabled)
+                    .accessibilityIdentifier("MacroEditorEnabledToggle")
+                    .disabled(!coordinator.inputCapabilities.allowsAccessibilityFeatures)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(localization.string(.macrosExpansionField))
@@ -41,6 +44,7 @@ struct MacroEditorSheet: View {
                         .padding(4)
                         .background(.quaternary, in: RoundedRectangle(cornerRadius: DesignScale.radiusSM))
                         .accessibilityLabel(localization.string(.macrosExpansionField))
+                        .accessibilityIdentifier("MacroEditorExpansion")
                 }
             }
             .formStyle(.grouped)

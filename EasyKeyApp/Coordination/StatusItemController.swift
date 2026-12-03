@@ -110,7 +110,9 @@ final class StatusItemController {
     private var lastIconImage: NSImage?
 
     /// Inputs that determine the rendered status-bar icon. Used to skip
-    /// redundant redraws when nothing visible changed.
+    /// redundant redraws when nothing visible changed. `isNative` keeps the
+    /// native and legacy images from colliding in the cache when a stopped
+    /// keyboard service renders the same asset name in both modes.
     private struct StatusIconKey: Equatable {
         var style: SystemOptions.MenuBarIconStyle
         var language: InputLanguage
@@ -119,6 +121,7 @@ final class StatusItemController {
         var grayIcon: Bool
         var scale: SystemOptions.MenuBarIconScale
         var appearanceName: String
+        var isNative: Bool
     }
 
     /// Test seam: substitutes the popover close action so dismissal can be
@@ -174,8 +177,10 @@ final class StatusItemController {
         statusPopover?.isShown == true
     }
 
+    /// Closes the popover, honouring the injectable close action so dismissal
+    /// stays observable in tests.
     func closePopover() {
-        statusPopover?.performClose(nil)
+        dismissPopover()
     }
 
     func togglePopover(refreshPermission: () -> Void) {
@@ -298,51 +303,57 @@ final class StatusItemController {
         let scale = settings.system.menuBarIconScale.factor
 
         let appearance = button.effectiveAppearance
+        let isNative = nativeStatusTitle != nil
         let iconKey = StatusIconKey(
             style: settings.system.menuBarIconStyle,
             language: language,
-            health: nativeStatusTitle == nil ? keyboardHealth : .stopped,
-            paused: nativeStatusTitle == nil && keyboardPaused,
+            health: isNative ? .stopped : keyboardHealth,
+            paused: !isNative && keyboardPaused,
             grayIcon: grayIcon,
             scale: settings.system.menuBarIconScale,
-            appearanceName: appearance.name.rawValue
+            appearanceName: appearance.name.rawValue,
+            isNative: isNative
         )
         if iconKey == lastIconKey {
             if let cached = lastIconImage, button.image !== cached {
                 button.image = cached
             }
+            if isNative {
+                // The label depends on the title and language only, so it must
+                // be refreshed even on the image-cache early return.
+                applyNativeAccessibilityLabel(nativeStatusTitle ?? "", language: language, button: button)
+            }
             return
         }
         lastIconKey = iconKey
-        guard nativeStatusTitle == nil else {
-            applyNativeStatus(
-                nativeStatusTitle ?? "",
-                button: button,
+        guard let nativeStatusTitle else {
+            button.image = legacyImage(LegacyIconInputs(
                 settings: settings,
-                appearance: appearance,
-                scale: scale
+                health: keyboardHealth,
+                paused: keyboardPaused,
+                language: language,
+                grayIcon: grayIcon,
+                scale: scale,
+                appearance: appearance
+            ))
+            button.contentTintColor = nil
+            button.setAccessibilityLabel(
+                localization.format(.a11yMenuBarState, menuBarStateTitle(
+                    for: language,
+                    keyboardHealth: keyboardHealth,
+                    keyboardPaused: keyboardPaused
+                ))
             )
+            lastIconImage = button.image
             return
         }
-
-        button.image = legacyImage(LegacyIconInputs(
-            settings: settings,
-            health: keyboardHealth,
-            paused: keyboardPaused,
+        applyNativeStatus(
+            nativeStatusTitle,
             language: language,
-            grayIcon: grayIcon,
-            scale: scale,
-            appearance: appearance
-        ))
-        button.contentTintColor = nil
-        button.setAccessibilityLabel(
-            localization.format(.a11yMenuBarState, menuBarStateTitle(
-                for: language,
-                keyboardHealth: keyboardHealth,
-                keyboardPaused: keyboardPaused
-            ))
+            button: button,
+            appearance: appearance,
+            scale: scale
         )
-        lastIconImage = button.image
     }
 
     private struct LegacyIconInputs {
@@ -392,24 +403,31 @@ final class StatusItemController {
         return image
     }
 
-    /// Native IME mode bypasses the legacy health-based title and icon.
+    /// Native IME mode always shows the shared rectangular monochrome logo,
+    /// overriding the configurable legacy styles and the gray-icon option.
     private func applyNativeStatus(
         _ title: String,
+        language: InputLanguage,
         button: NSStatusBarButton,
-        settings: EasyKeySettings,
-        appearance: NSAppearance,
+        appearance _: NSAppearance,
         scale: CGFloat
     ) {
-        let image = StatusItemIconRenderer.menuBarImage(
-            named: Self.menuBarAssetName(style: settings.system.menuBarIconStyle, language: settings.input.language),
-            asTemplate: settings.system.grayMenuIcon,
-            appearance: appearance,
-            scale: scale
-        )
+        // `appearance` stays in the signature so both modes render from the
+        // same call site; the native template is colored by the system.
+        let image = StatusItemIconRenderer.nativeInputSourceImage(scale: scale)
         button.image = image
         button.contentTintColor = nil
-        button.setAccessibilityLabel(localization.format(.a11yMenuBarState, title))
+        applyNativeAccessibilityLabel(title, language: language, button: button)
         lastIconImage = image
+    }
+
+    private func applyNativeAccessibilityLabel(
+        _ title: String,
+        language: InputLanguage,
+        button: NSStatusBarButton
+    ) {
+        let combined = title + " " + localization.displayName(for: language)
+        button.setAccessibilityLabel(localization.format(.a11yMenuBarState, combined))
     }
 
     func menuBarStateTitle(
@@ -441,6 +459,15 @@ final class StatusItemController {
         statusPopover?.performClose(nil)
         statusItem = nil
         statusPopover = nil
+        // Reinstalling must draw from scratch rather than reuse a stale image.
+        lastIconKey = nil
+        lastIconImage = nil
+    }
+
+    /// Test seam: the live status-bar button, so tests can assert the drawn
+    /// image and accessibility label.
+    var statusButton: NSStatusBarButton? {
+        statusItem?.button
     }
 
     private func popoverView(coordinator: AppCoordinator) -> some View {

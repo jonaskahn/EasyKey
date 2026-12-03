@@ -73,6 +73,33 @@ final class ClipboardServicesTests: XCTestCase {
         services.apply(options)
     }
 
+    func testNativeCapabilitiesKeepHistoryWorkingWithCopyOnly() async {
+        let registrar = FakeHotKeyRegistrar()
+        let services = ClipboardServices(
+            options: ClipboardOptions(isCaptureEnabled: true, selectionAction: .pasteImmediately),
+            applicationSupportDirectory: directory,
+            keyProvider: InMemoryClipboardKeyStore(),
+            reader: FakePasteboardReader(),
+            hotKeyRegistrar: registrar,
+            frontmostProvider: { nil }
+        )
+        await services.start(loadPersisted: false)
+
+        services.applyCapabilities(InputCapabilities(backend: .nativeIME))
+
+        XCTAssertEqual(services.model.currentSelectionAction, .copyOnly)
+        XCTAssertFalse(services.action.allowsPaste)
+        XCTAssertTrue(services.hotKey.isRegistered, "the clipboard shortcut stays permission-free")
+
+        registrar.fireAll()
+        XCTAssertTrue(services.presenter.isShown)
+
+        services.applyCapabilities(InputCapabilities(backend: .accessibility))
+
+        XCTAssertEqual(services.model.currentSelectionAction, .pasteImmediately)
+        XCTAssertTrue(services.action.allowsPaste)
+    }
+
     private func makeServices(
         enabled: Bool,
         registrar: FakeHotKeyRegistrar,

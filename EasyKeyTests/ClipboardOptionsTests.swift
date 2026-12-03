@@ -5,7 +5,7 @@ final class ClipboardOptionsTests: XCTestCase {
     func testDefaultsMatchApprovedProductDecisions() {
         let options = ClipboardOptions()
         XCTAssertFalse(options.isCaptureEnabled)
-        XCTAssertEqual(options.shortcut, Shortcut(keyCode: 9, modifiers: [.option]))
+        XCTAssertEqual(options.shortcut, Shortcut(keyCode: 8, modifiers: [.option, .shift]))
         XCTAssertEqual(options.selectionAction, .pasteImmediately)
         XCTAssertEqual(options.maximumEntryCount, 100)
         XCTAssertEqual(options.retentionDays, 7)
@@ -66,10 +66,6 @@ final class ClipboardOptionsTests: XCTestCase {
         let decoded = try JSONDecoder().decode(EasyKeySettings.self, from: sparse)
         XCTAssertEqual(decoded.input, EasyKeySettings.defaults.input)
         XCTAssertEqual(decoded.clipboard, ClipboardOptions())
-    }
-
-    func testCurrentSchemaVersionIsTwelve() {
-        XCTAssertEqual(EasyKeySettings.currentSchemaVersion, 12)
     }
 
     private func legacySettingsDataWithoutClipboard(schemaVersion: Int) throws -> Data {

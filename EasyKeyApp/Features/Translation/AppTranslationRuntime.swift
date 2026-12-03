@@ -51,10 +51,6 @@ final class AppTranslationRuntime {
     private var isStarted = false
     private(set) var providerRevision = 0
     private var capabilities = InputCapabilities(backend: .accessibility)
-    /// Test seam: overrides the live input-source check.
-    var isSourceQuery: () -> Bool = {
-        EasyKeyInputSourceStatus.isEasyKeySelected()
-    }
 
     var onConfigurationChange: (() -> Void)?
     /// Invoked right before the shortcut opens the floating panel. The
@@ -190,23 +186,14 @@ final class AppTranslationRuntime {
         applyDoubleCmdCState(options)
     }
 
-    /// Native IME mode removes capture: the shortcut is unregistered, the
-    /// double-Cmd-C handler is cleared, and an open capture panel is closed.
-    /// Manual text translation in the menu popover stays available.
+    /// Native IME mode removes selected-text capture and the double-Cmd-C
+    /// handler. The translation panel shortcut stays registered, and manual
+    /// text translation keeps working, because neither needs Accessibility.
     func applyCapabilities(_ newCapabilities: InputCapabilities) {
         guard newCapabilities != capabilities else { return }
         capabilities = newCapabilities
-        guard !newCapabilities.allowsAccessibilityFeatures else {
-            apply(settingsStore.settings)
-            return
-        }
-        hotKeyController.unregister()
-        settingsModel.publishRegistrationState(.unregistered)
-        settingsModel.captureShortcutsAvailable = false
-        setDoubleCmdCEnabled(windowMs: 0, enabled: false)
-        if panelPresenter.isShown {
-            panelPresenter.close()
-        }
+        applyEnabledState(settingsStore.settings.translation)
+        applyDoubleCmdCState(settingsStore.settings.translation)
     }
 
     private func applyDoubleCmdCState(_ options: TranslationOptions) {
@@ -216,14 +203,12 @@ final class AppTranslationRuntime {
         )
     }
 
+    /// Selected-text capture is the only operation that needs Accessibility;
+    /// the panel itself opens with or without it. The coordinator's
+    /// capabilities already fold in the live input source, so this stays the
+    /// single gate instead of re-querying TIS.
     private var isCaptureAvailable: Bool {
-        capabilities.allowsAccessibilityFeatures && !isSourceQuery()
-    }
-
-    /// Registers the capture shortcut only when the legacy path is allowed and
-    /// the live keyboard source is not EasyKey's input method.
-    func shouldRegisterCaptureShortcut() -> Bool {
-        capabilities.allowsAccessibilityFeatures && !isSourceQuery()
+        capabilities.allowsAccessibilityFeatures
     }
 
     func makePopoverConfiguration(openSettings: @escaping () -> Void) -> MenuPopoverTranslationConfiguration? {
@@ -258,7 +243,7 @@ final class AppTranslationRuntime {
     }
 
     private func applyShortcut(_ shortcut: Shortcut) -> TranslationHotKeyRegistrationState {
-        guard isStarted, settingsStore.settings.translation.isEnabled, isCaptureAvailable else {
+        guard isStarted, settingsStore.settings.translation.isEnabled else {
             hotKeyController.unregister()
             return .unregistered
         }
@@ -267,19 +252,26 @@ final class AppTranslationRuntime {
     }
 
     private func activateFromShortcut() {
-        activate()
+        activate(capturingSelection: true)
     }
 
     func activateFromDoubleCmdC() {
-        activate()
+        guard isCaptureAvailable else { return }
+        activate(capturingSelection: true)
     }
 
-    private func activate() {
-        guard settingsStore.settings.translation.isEnabled, isCaptureAvailable else { return }
+    private func activate(capturingSelection: Bool) {
+        guard settingsStore.settings.translation.isEnabled else { return }
         onWillActivate?()
         model.setAutoTranslateDelay(
             TimeInterval(settingsStore.settings.translation.autoTranslateDelayMs) / 1000.0
         )
+        guard capturingSelection, isCaptureAvailable else {
+            // No capture: open the panel on its existing session (or empty) and
+            // never touch AX, the pasteboard, or simulated keystrokes.
+            panelPresenter.show(previousApplication: NSWorkspace.shared.frontmostApplication)
+            return
+        }
         let captured = capture.capture()
         model.setSourceText(captured.text)
         model.scheduleAutoTranslate()
@@ -298,7 +290,7 @@ final class AppTranslationRuntime {
             settingsModel.publishRegistrationState(.unregistered)
             return
         }
-        guard options.isEnabled, isCaptureAvailable else {
+        guard options.isEnabled else {
             hotKeyController.unregister()
             model.cancelActiveTranslation()
             speech.stopSpeaking()

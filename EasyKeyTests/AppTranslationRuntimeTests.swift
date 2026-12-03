@@ -369,7 +369,7 @@ final class AppTranslationRuntimeTests: XCTestCase {
 
         XCTAssertEqual(
             runtime.hotKeyRegistrationState,
-            .conflict(attempted: replacement, active: Shortcut(keyCode: 8, modifiers: [.option]))
+            .conflict(attempted: replacement, active: TranslationOptions().shortcut)
         )
         XCTAssertEqual(registrar.unregisterCount, 0)
     }
@@ -519,49 +519,121 @@ final class AppTranslationRuntimeTests: XCTestCase {
 
     private var makeCurrentRuntime: AppTranslationRuntime?
 
-    func testNativeCapabilitiesUnregisterCaptureAndClearDoubleCmdC() {
+    func testNativeCapabilitiesKeepPanelShortcutButDisableDoubleCmdC() {
         var doubleCmdCEvents: [(Int, Bool)] = []
         let runtime = makeRuntime()
-        runtime.isSourceQuery = { false }
         runtime.onDoubleCmdCChange = { window, enabled in doubleCmdCEvents.append((window, enabled)) }
         runtime.start()
-        let registrationsBefore = registrar.registerCount
+        let expected = settingsStore.settings.translation.shortcut
 
         runtime.applyCapabilities(InputCapabilities(backend: .nativeIME))
 
-        XCTAssertEqual(registrar.registerCount, registrationsBefore, "native mode must not register a capture shortcut")
-        XCTAssertNil(registrar.handler)
+        XCTAssertEqual(runtime.hotKeyRegistrationState, .registered(expected))
+        XCTAssertNotNil(registrar.handler, "the panel shortcut stays registered without Accessibility")
         XCTAssertEqual(runtime.settingsModel.captureShortcutsAvailable, false)
         XCTAssertEqual(doubleCmdCEvents.last?.1, false)
-        XCTAssertEqual(runtime.hotKeyRegistrationState, .unregistered)
     }
 
-    func testShortcutAndActivationCallbacksCannotCaptureInNativeMode() {
+    func testNativeShortcutOpensPanelWithoutCapturingSelection() {
+        capture.result = SelectedTextCaptureResult(
+            text: "selected",
+            source: .accessibility,
+            accessibilityResult: .text("selected")
+        )
         let runtime = makeRuntime()
-        runtime.isSourceQuery = { false }
         runtime.start()
-        let registrationsBefore = registrar.registerCount
+        runtime.applyCapabilities(InputCapabilities(backend: .nativeIME))
+        runtime.model.setSourceText("typed by hand")
+
+        registrar.handler?()
+
+        XCTAssertEqual(capture.captureCount, 0, "no selected-text capture in native mode")
+        XCTAssertEqual(runtime.model.sourceText, "typed by hand", "manual session survives opening the panel")
+        XCTAssertTrue(panelWindow.isVisible)
+    }
+
+    func testNativeShortcutOnEmptySessionOpensEditableEmptyPanel() {
+        capture.result = SelectedTextCaptureResult(
+            text: "selected",
+            source: .accessibility,
+            accessibilityResult: .text("selected")
+        )
+        let runtime = makeRuntime()
+        runtime.start()
         runtime.applyCapabilities(InputCapabilities(backend: .nativeIME))
 
-        runtime.settingsModel.setShortcut(Shortcut(keyCode: 6, modifiers: [.command]))
-        runtime.settingsModel.setCmdCDoublePressEnabled(true)
-        runtime.activateFromDoubleCmdC()
+        registrar.handler?()
 
-        XCTAssertEqual(registrar.registerCount, registrationsBefore)
-        XCTAssertEqual(capture.captureCount, 0, "no selected-text capture in native mode")
+        XCTAssertEqual(capture.captureCount, 0)
+        XCTAssertEqual(runtime.model.sourceText, "")
+        XCTAssertTrue(panelWindow.isVisible)
     }
 
-    func testLiveNativeSourceDisablesCaptureEvenInAccessibilityMode() {
+    func testNativeDoubleCmdCDoesNothing() {
         let runtime = makeRuntime()
-        runtime.isSourceQuery = { true }
         runtime.start()
-        XCTAssertEqual(runtime.settingsModel.captureShortcutsAvailable, false)
+        runtime.applyCapabilities(InputCapabilities(backend: .nativeIME))
+
+        runtime.activateFromDoubleCmdC()
+
+        XCTAssertEqual(capture.captureCount, 0)
+        XCTAssertFalse(panelWindow.isVisible, "double-Cmd-C must not reach the manual panel path")
+    }
+
+    func testDisabledTranslationDoesNotOpenPanelInNativeMode() {
+        let runtime = makeRuntime()
+        runtime.start()
+        runtime.applyCapabilities(InputCapabilities(backend: .nativeIME))
+        settingsStore.update { $0.translation.isEnabled = false }
+        let staleHandler = registrar.handler
+
+        staleHandler?()
+
+        XCTAssertEqual(capture.captureCount, 0)
+        XCTAssertFalse(panelWindow.isVisible)
+    }
+
+    func testInactivePanelShortcutStaysUnregisteredInNativeMode() {
+        settingsStore.update { $0.translation.shortcut = .none }
+        let runtime = makeRuntime()
+        runtime.start()
+
+        runtime.applyCapabilities(InputCapabilities(backend: .nativeIME))
+
+        XCTAssertEqual(runtime.hotKeyRegistrationState, .unregistered)
         XCTAssertNil(registrar.handler)
+    }
+
+    func testLiveNativeSourceKeepsPanelShortcutAndDisablesCapture() {
+        let runtime = makeRuntime()
+        runtime.start()
+        runtime.applyCapabilities(InputCapabilities(backend: .accessibility, nativeSourceSelected: true))
+
+        XCTAssertEqual(runtime.settingsModel.captureShortcutsAvailable, false)
+        XCTAssertEqual(runtime.hotKeyRegistrationState, .registered(settingsStore.settings.translation.shortcut))
+        XCTAssertNotNil(registrar.handler)
+    }
+
+    func testSwitchingBackToAccessibilityRestoresCapture() {
+        capture.result = SelectedTextCaptureResult(
+            text: "selected",
+            source: .accessibility,
+            accessibilityResult: .text("selected")
+        )
+        let runtime = makeRuntime()
+        runtime.start()
+        runtime.applyCapabilities(InputCapabilities(backend: .nativeIME))
+        runtime.applyCapabilities(InputCapabilities(backend: .accessibility))
+
+        registrar.handler?()
+
+        XCTAssertEqual(capture.captureCount, 1)
+        XCTAssertEqual(runtime.model.sourceText, "selected")
+        XCTAssertTrue(runtime.settingsModel.captureShortcutsAvailable)
     }
 
     func testManualTranslationRemainsAvailableInNativeMode() {
         let runtime = makeRuntime()
-        runtime.isSourceQuery = { false }
         runtime.start()
         runtime.applyCapabilities(InputCapabilities(backend: .nativeIME))
         XCTAssertEqual(runtime.settingsModel.isEnabled, true)
@@ -572,7 +644,7 @@ final class AppTranslationRuntimeTests: XCTestCase {
     private func makeRuntime(
         disclosurePrompt: TranslationDisclosureController.Prompt? = { _ in true }
     ) -> AppTranslationRuntime {
-        AppTranslationRuntime(
+        let runtime = AppTranslationRuntime(
             settingsStore: settingsStore,
             localization: localization,
             dependencies: AppTranslationRuntime.Dependencies(
@@ -596,6 +668,7 @@ final class AppTranslationRuntimeTests: XCTestCase {
                 speech: TranslationSpeechController(engine: speechEngine)
             )
         )
+        return runtime
     }
 }
 

@@ -5,15 +5,15 @@ import XCTest
 
 @MainActor
 final class TranslationHotKeyControllerTests: XCTestCase {
-    func testDefaultShortcutRegistersPhysicalOptionC() {
+    func testDefaultShortcutRegistersPhysicalOptionShiftV() {
         let registrar = FakeTranslationHotKeyRegistrar()
         let controller = TranslationHotKeyController(registrar: registrar) {}
 
         XCTAssertTrue(controller.apply(TranslationOptions().shortcut))
 
         XCTAssertEqual(registrar.registrations.count, 1)
-        XCTAssertEqual(registrar.registrations[0].keyCode, 8)
-        XCTAssertEqual(registrar.registrations[0].modifiers, UInt32(optionKey))
+        XCTAssertEqual(registrar.registrations[0].keyCode, 9)
+        XCTAssertEqual(registrar.registrations[0].modifiers, UInt32(optionKey | shiftKey))
         XCTAssertEqual(controller.registrationState, .registered(TranslationOptions().shortcut))
         XCTAssertTrue(controller.isRegistered)
         XCTAssertFalse(controller.hasConflict)

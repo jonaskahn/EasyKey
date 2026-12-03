@@ -9,6 +9,11 @@ final class CommandCDoublePressDetector {
     private var windowMs: Int = 400
     private var lastTimestamp: UInt64?
 
+    /// Test seam: whether a handler is currently installed.
+    var isHandlerInstalled: Bool {
+        handler != nil
+    }
+
     func setHandler(windowMs: Int, handler: @escaping @MainActor () -> Void) {
         self.windowMs = windowMs
         self.handler = handler
