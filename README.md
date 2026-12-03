@@ -82,21 +82,3 @@ See [the security section](./docs/security/README.md) for the permission footpri
 EasyKey is available under the [MIT License](./LICENSE). This project is an independent clean-room implementation based on public typing conventions, character standards, and observed behavior. See [NOTICE](./NOTICE) for the implementation statement and [THIRD_PARTY_NOTICES.md](./docs/_archive/THIRD_PARTY_NOTICES.md) for third-party acknowledgements.
 
 Inspired by [OpenKey](https://github.com/tuyenvm/OpenKey) by Mai Vũ Tuyên and [UniKey](https://www.unikey.org/) by Phạm Kim Long — heartfelt thanks to both authors for their pioneering work on Vietnamese typing software.
-
-### Native input method (IME)
-
-Select **Native IME** in Typing settings to use the macOS input source named
-**Vietnamese**, identified by a **Vi** badge. This source always types Vietnamese,
-even if an older settings file has English selected. Choose **ABC** in the macOS
-input menu to type English. Telex/VNI and supported encoding choices remain
-available. The saved Accessibility-mode language is preserved when switching
-backends.
-
-In IME mode, EasyKey's separate menu-bar app logo opens settings; it does not
-switch languages. Per-app Smart Switch is suspended, with all saved preferences
-retained for Accessibility mode. **Hide composition underline** is optional and
-off by default; some applications may override the requested appearance.
-
-After updating an installed input method, macOS may cache its previous name or
-icon. If needed, remove and re-add the source in Keyboard settings, or log out
-and back in.
