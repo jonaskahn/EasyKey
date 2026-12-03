@@ -11,6 +11,13 @@ struct BehaviorSettingsView: View {
     }
 
     @ObservedObject var settingsStore: SettingsStore
+    @ObservedObject var coordinator: AppCoordinator
+
+    init(settingsStore: SettingsStore, coordinator: AppCoordinator) {
+        self.settingsStore = settingsStore
+        self.coordinator = coordinator
+    }
+
     @ObservedObject private var localization = LocalizationStore.shared
     @State private var applicationError = ""
     @State private var showsApplicationError = false
@@ -23,10 +30,13 @@ struct BehaviorSettingsView: View {
                 Toggle(isOn: setting(\.compatibility.otherLanguageSupport)) {
                     SettingsControlLabel(
                         title: localization.string(.behaviorOtherLanguageSupport),
-                        description: localization.string(.behaviorOtherLanguageSupportDescription)
+                        description: coordinator.inputCapabilities.allowsAccessibilityFeatures
+                            ? localization.string(.behaviorOtherLanguageSupportDescription)
+                            : localization.string(.backendUnavailableReason)
                     )
                 }
                 .toggleStyle(.switch)
+                .disabled(!coordinator.inputCapabilities.allowsAccessibilityFeatures)
             } header: {
                 Text(localization.string(.behaviorAppCompatibility))
             }

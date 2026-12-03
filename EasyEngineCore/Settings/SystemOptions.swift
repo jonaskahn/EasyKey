@@ -47,6 +47,7 @@ public struct SystemOptions: Codable, Equatable, Sendable {
     public var menuPopoverWidth: MenuPopoverWidth
     public var menuBarIconStyle: MenuBarIconStyle
     public var menuBarIconScale: MenuBarIconScale
+    public var inputBackend: InputBackend
 
     public init(
         launchAtLogin: Bool = false,
@@ -56,7 +57,8 @@ public struct SystemOptions: Codable, Equatable, Sendable {
         checkForUpdates: Bool = true,
         menuPopoverWidth: MenuPopoverWidth = .small,
         menuBarIconStyle: MenuBarIconStyle = .style9,
-        menuBarIconScale: MenuBarIconScale = .percent130
+        menuBarIconScale: MenuBarIconScale = .percent130,
+        inputBackend: InputBackend = .accessibility
     ) {
         self.launchAtLogin = launchAtLogin
         self.showDockIcon = showDockIcon
@@ -66,6 +68,7 @@ public struct SystemOptions: Codable, Equatable, Sendable {
         self.menuPopoverWidth = menuPopoverWidth
         self.menuBarIconStyle = menuBarIconStyle
         self.menuBarIconScale = menuBarIconScale
+        self.inputBackend = inputBackend
     }
 
     public init(from decoder: Decoder) throws {
@@ -78,6 +81,7 @@ public struct SystemOptions: Codable, Equatable, Sendable {
         menuPopoverWidth = try container.decodeIfPresent(MenuPopoverWidth.self, forKey: .menuPopoverWidth) ?? .small
         menuBarIconStyle = try container.decodeIfPresent(MenuBarIconStyle.self, forKey: .menuBarIconStyle) ?? .style9
         menuBarIconScale = try container.decodeIfPresent(MenuBarIconScale.self, forKey: .menuBarIconScale) ?? .percent130
+        inputBackend = try container.decodeIfPresent(InputBackend.self, forKey: .inputBackend) ?? .accessibility
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -89,6 +93,7 @@ public struct SystemOptions: Codable, Equatable, Sendable {
         case menuPopoverWidth
         case menuBarIconStyle
         case menuBarIconScale
+        case inputBackend
     }
 }
 

@@ -220,8 +220,7 @@ final class ViewRenderingCoverageTests: XCTestCase {
             eventNumber: 0,
             clickCount: 1,
             pressure: 0
-        )
-        else {
+        ) else {
             XCTFail("Could not create mouse events")
             return
         }
@@ -669,8 +668,7 @@ final class ViewRenderingCoverageTests: XCTestCase {
             with: .keyUp, location: .zero, modifierFlags: [], timestamp: 0,
             windowNumber: window.windowNumber, context: nil, characters: "\r",
             charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: code
-        )
-        else {
+        ) else {
             XCTFail("Could not create key events")
             return
         }
@@ -934,7 +932,7 @@ final class ViewRenderingCoverageTests: XCTestCase {
             typeIdentifier: UTType.fileURL.identifier
         )
         let nsURLProvider = NSItemProvider(item: nsURLApp as NSURL, typeIdentifier: UTType.fileURL.identifier)
-        let view = BehaviorSettingsView(settingsStore: coordinator.settingsStore)
+        let view = BehaviorSettingsView(settingsStore: coordinator.settingsStore, coordinator: coordinator)
 
         XCTAssertTrue(view.acceptDrop([urlProvider, dataProvider, nsURLProvider], into: .ignored))
         waitUntil {
@@ -950,7 +948,7 @@ final class ViewRenderingCoverageTests: XCTestCase {
             $0.compatibility.compatibilityModeApplicationBundleIdentifiers = ["dev.example.App"]
             $0.compatibility.ignoredApplicationBundleIdentifiers = []
         }
-        render { BehaviorSettingsView(settingsStore: coordinator.settingsStore) }
+        render { BehaviorSettingsView(settingsStore: coordinator.settingsStore, coordinator: coordinator) }
     }
 
     private func makeApplicationBundle(name: String, bundleIdentifier: String) throws -> URL {

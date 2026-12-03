@@ -50,13 +50,14 @@ struct TranslationSettingsView: View {
 
                 Toggle(localization.string(.translationSettingsCmdCDoublePress), isOn: cmdCDoublePressEnabledBinding)
                     .accessibilityIdentifier(TranslationSettingsAccessibility.cmdCDoublePressToggle)
+                    .disabled(!model.captureShortcutsAvailable)
 
                 Text(localization.string(.translationSettingsCmdCDoublePressDescription))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                if model.cmdCDoublePressEnabled {
+                if model.cmdCDoublePressEnabled && model.captureShortcutsAvailable {
                     HStack {
                         Text(localization.format(
                             .translationSettingsCmdCDoublePressWindow,
@@ -96,9 +97,13 @@ struct TranslationSettingsView: View {
 
                 ShortcutRecorder(
                     label: localization.string(.translationSettingsShortcut),
-                    description: localization.string(.translationSettingsShortcutDescription),
+                    description: model.captureShortcutsAvailable
+                        ? localization.string(.translationSettingsShortcutDescription)
+                        : localization.string(.translationSettingsShortcutDescription)
+                        + " " + localization.string(.backendUnavailableReason),
                     shortcut: shortcutBinding
                 )
+                .disabled(!model.captureShortcutsAvailable)
                 shortcutStatus
             } header: {
                 Text(localization.string(.translationSettingsGeneral))
@@ -210,7 +215,10 @@ struct TranslationSettingsView: View {
     }
 
     private var cmdCDoublePressEnabledBinding: Binding<Bool> {
-        Binding(get: { model.cmdCDoublePressEnabled }, set: model.setCmdCDoublePressEnabled)
+        Binding(
+            get: { model.cmdCDoublePressEnabled && model.captureShortcutsAvailable },
+            set: model.setCmdCDoublePressEnabled
+        )
     }
 
     private var cmdCDoublePressWindowBinding: Binding<Double> {

@@ -22,6 +22,27 @@ final class SettingsInteractionTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["SettingsDetail"].waitForExistence(timeout: 10))
     }
 
+    // MARK: - Input Backend
+
+    func testInputBackendPickerExistsAndSelectsNative() {
+        launchToSection("typing")
+        let picker = app.popUpButtons["InputBackendPicker"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 5), "backend picker must exist in typing settings")
+        picker.clickWhenHittable()
+        let native = app.menuItems["Native input method (IME)"]
+        guard native.waitForExistence(timeout: 5) else {
+            return XCTFail("native backend option missing")
+        }
+        native.clickWhenHittable()
+        // The setup status and error surface are part of the observable state;
+        // the fake manager reports failure to install only from missing files,
+        // never a production-success claim.
+        XCTAssertTrue(
+            app.descendants(matching: .any)["NativeInputMethodStatus"].waitForExistence(timeout: 10)
+                || app.descendants(matching: .any)["InputMethodSetupError"].waitForExistence(timeout: 5)
+        )
+    }
+
     // MARK: - Typing Settings Switches
 
     func testTypingToggleSpellingModernization() {

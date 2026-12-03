@@ -1,5 +1,6 @@
 import AppKit
 import EasyEngineCore
+import EasyKeyKit
 import SwiftUI
 
 @MainActor
@@ -49,6 +50,12 @@ final class AppTranslationRuntime {
     private let appleSessionHost: AnyView?
     private var isStarted = false
     private(set) var providerRevision = 0
+    private var capabilities = InputCapabilities(backend: .accessibility)
+    /// Test seam: overrides the live input-source check.
+    var isSourceQuery: () -> Bool = {
+        EasyKeyInputSourceStatus.isEasyKeySelected()
+    }
+
     var onConfigurationChange: (() -> Void)?
     /// Invoked right before the shortcut opens the floating panel. The
     /// coordinator uses this to dismiss the menu-bar popover first, since the
@@ -138,8 +145,7 @@ final class AppTranslationRuntime {
             onConfigurationChange?()
         }
         model.onProviderSelected = { [weak self] provider in
-            guard let self else { return }
-            guard settingsStore.settings.translation.preferredProviderID != provider else { return }
+            guard let self, settingsStore.settings.translation.preferredProviderID != provider else { return }
             settingsStore.update { $0.translation.preferredProviderID = provider }
         }
     }
@@ -184,11 +190,40 @@ final class AppTranslationRuntime {
         applyDoubleCmdCState(options)
     }
 
+    /// Native IME mode removes capture: the shortcut is unregistered, the
+    /// double-Cmd-C handler is cleared, and an open capture panel is closed.
+    /// Manual text translation in the menu popover stays available.
+    func applyCapabilities(_ newCapabilities: InputCapabilities) {
+        guard newCapabilities != capabilities else { return }
+        capabilities = newCapabilities
+        guard !newCapabilities.allowsAccessibilityFeatures else {
+            apply(settingsStore.settings)
+            return
+        }
+        hotKeyController.unregister()
+        settingsModel.publishRegistrationState(.unregistered)
+        settingsModel.captureShortcutsAvailable = false
+        setDoubleCmdCEnabled(windowMs: 0, enabled: false)
+        if panelPresenter.isShown {
+            panelPresenter.close()
+        }
+    }
+
     private func applyDoubleCmdCState(_ options: TranslationOptions) {
         setDoubleCmdCEnabled(
             windowMs: options.cmdCDoublePressWindowMs,
-            enabled: options.isEnabled && options.cmdCDoublePressEnabled
+            enabled: isCaptureAvailable && options.isEnabled && options.cmdCDoublePressEnabled
         )
+    }
+
+    private var isCaptureAvailable: Bool {
+        capabilities.allowsAccessibilityFeatures && !isSourceQuery()
+    }
+
+    /// Registers the capture shortcut only when the legacy path is allowed and
+    /// the live keyboard source is not EasyKey's input method.
+    func shouldRegisterCaptureShortcut() -> Bool {
+        capabilities.allowsAccessibilityFeatures && !isSourceQuery()
     }
 
     func makePopoverConfiguration(openSettings: @escaping () -> Void) -> MenuPopoverTranslationConfiguration? {
@@ -223,7 +258,10 @@ final class AppTranslationRuntime {
     }
 
     private func applyShortcut(_ shortcut: Shortcut) -> TranslationHotKeyRegistrationState {
-        guard isStarted, settingsStore.settings.translation.isEnabled else { return .unregistered }
+        guard isStarted, settingsStore.settings.translation.isEnabled, isCaptureAvailable else {
+            hotKeyController.unregister()
+            return .unregistered
+        }
         _ = hotKeyController.apply(shortcut)
         return hotKeyController.registrationState
     }
@@ -237,7 +275,7 @@ final class AppTranslationRuntime {
     }
 
     private func activate() {
-        guard settingsStore.settings.translation.isEnabled else { return }
+        guard settingsStore.settings.translation.isEnabled, isCaptureAvailable else { return }
         onWillActivate?()
         model.setAutoTranslateDelay(
             TimeInterval(settingsStore.settings.translation.autoTranslateDelayMs) / 1000.0
@@ -255,11 +293,12 @@ final class AppTranslationRuntime {
     var onDoubleCmdCChange: ((_ windowMs: Int, _ enabled: Bool) -> Void)?
 
     private func applyEnabledState(_ options: TranslationOptions) {
+        settingsModel.captureShortcutsAvailable = isCaptureAvailable
         guard isStarted else {
             settingsModel.publishRegistrationState(.unregistered)
             return
         }
-        guard options.isEnabled else {
+        guard options.isEnabled, isCaptureAvailable else {
             hotKeyController.unregister()
             model.cancelActiveTranslation()
             speech.stopSpeaking()
@@ -391,14 +430,12 @@ final class AppTranslationRuntime {
     private static func makeAppleComponents(
         platformCapability: TranslationPlatformCapability
     ) -> (provider: TranslationProviding?, sessionHost: AnyView?) {
-        if platformCapability.supportsAppleTranslation {
-            if #available(macOS 15.0, *) {
-                let bridge = AppleTranslationSessionBridge()
-                return (
-                    AppleTranslationProvider(bridge: bridge),
-                    AnyView(AppleTranslationSessionHostView(bridge: bridge))
-                )
-            }
+        if platformCapability.supportsAppleTranslation, #available(macOS 15.0, *) {
+            let bridge = AppleTranslationSessionBridge()
+            return (
+                AppleTranslationProvider(bridge: bridge),
+                AnyView(AppleTranslationSessionHostView(bridge: bridge))
+            )
         }
         return (nil, nil)
     }

@@ -46,7 +46,14 @@ struct MacroSettingsView: View {
 
             Form {
                 Section {
-                    settingToggle(.macrosEnable, description: .macrosEnableDescription, isOn: setting(\.macro.enabled))
+                    settingToggle(
+                        .macrosEnable,
+                        description: coordinator.inputCapabilities.allowsAccessibilityFeatures
+                            ? L10nKey.macrosEnableDescription
+                            : .backendUnavailableReason,
+                        isOn: setting(\.macro.enabled)
+                    )
+                    .disabled(!coordinator.inputCapabilities.allowsAccessibilityFeatures)
                     settingToggle(
                         .macrosAutoCapitalize,
                         description: .macrosAutoCapitalizeDescription,

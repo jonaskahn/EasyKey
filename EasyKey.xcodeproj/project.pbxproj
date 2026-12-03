@@ -314,6 +314,35 @@
 		EB030000000000000000007 /* TranslationPanelEventMonitoring.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB020000000000000000007 /* TranslationPanelEventMonitoring.swift */; };
 		EB05000000000000000001 /* EasyKeyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB04000000000000000001 /* EasyKeyApp.swift */; };
 		EB05000000000000000002 /* LiveTranslationCredentialValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB04000000000000000002 /* LiveTranslationCredentialValidator.swift */; };
+		B26F767E59A2DCD0253F46DD /* InputBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 382308615058D2E63B320C31 /* InputBackend.swift */; };
+		74A7EC31BC8453272BA03217 /* InputMethodSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24C6101CCE5747D2862A82B8 /* InputMethodSession.swift */; };
+		FD694CB8EB56B7407CB2D95E /* InputMethodSettingsReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0CC47204E1C2F4B44CA2D0 /* InputMethodSettingsReader.swift */; };
+		C70D520F2FA327E7A6FBE10D /* KeyboardInputSourceObservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CE17052CEFDFCFCD57470AD /* KeyboardInputSourceObservation.swift */; };
+		6A46DAF3EEE8C0E1FA4F2512 /* EasyKeyInputSourceStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C68B69FCA732BDD2A41C1FA /* EasyKeyInputSourceStatus.swift */; };
+		0A3F02A4B59FF2B17D43CC36 /* InputCapabilities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 611B928C371269AAD090C5CC /* InputCapabilities.swift */; };
+		C42F9182AE7E7D4B0C16F7BD /* InputMethodInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C5E0AD3C97B754774B4C542 /* InputMethodInstaller.swift */; };
+		9932E4BDFD870CDA7AE63072 /* InputMethodManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC434C4FC8E8156D879E126A /* InputMethodManager.swift */; };
+		AE491CEEC8CDEF26C3D68BDF /* NativeInputMethodSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74115C75CED0A12D78AA5B0A /* NativeInputMethodSetupView.swift */; };
+		34C0785CD0C81AA0585218A8 /* EasyKeyInputMethodMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1AE09FEC7C97A647FF97D83 /* EasyKeyInputMethodMain.swift */; };
+		DE64951B6840A6382CD701B6 /* EasyKeyInputController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9839AEE3561A6C348A5370C2 /* EasyKeyInputController.swift */; };
+		302CAE54EE5146B774200EF7 /* InputMethodSessionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 943E16F9E3A7C22E0D5AD2EC /* InputMethodSessionController.swift */; };
+		B191D5BF6291F45BE1EFF6D2 /* InputMethodEventAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 019CC0881BB8D87F869000F6 /* InputMethodEventAdapter.swift */; };
+		DC70EAA969B724CC20148072 /* InputMethodKeyCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CD34C7F5CF7A97FA75C6721 /* InputMethodKeyCode.swift */; };
+		33484E4ABA40F24DBB09A1B4 /* InputMethodSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EE576165F490DDB54078859 /* InputMethodSessionTests.swift */; };
+		8A3C2B289E4131DEC41C8985 /* InputMethodControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEA4EFFC65EF9B5C3297D4CC /* InputMethodControllerTests.swift */; };
+		C94643E7A014EC019B18DE4C /* InputMethodSettingsReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43C8A86D3E7DBEF36DE7F1C0 /* InputMethodSettingsReaderTests.swift */; };
+		7B566DE578308E516757A41A /* InputMethodManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 732ED26A2835EE8306BCFEBF /* InputMethodManagerTests.swift */; };
+		32F3FB0C4ADBC94D17802E5A /* EasyKeyInputController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9839AEE3561A6C348A5370C2 /* EasyKeyInputController.swift */; };
+		620C4978A7D5A61BD21749C4 /* InputMethodSessionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 943E16F9E3A7C22E0D5AD2EC /* InputMethodSessionController.swift */; };
+		047457A090BB41EC63BFD4BD /* InputMethodEventAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 019CC0881BB8D87F869000F6 /* InputMethodEventAdapter.swift */; };
+		EA500C02B2466235B7800D53 /* InputMethodKeyCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CD34C7F5CF7A97FA75C6721 /* InputMethodKeyCode.swift */; };
+		EFEA623AF60B9BAE68F0A29F /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = E700000000000000000000B2 /* AppIcon.icns */; };
+		FA3FE9E4B9E0D2F4045B4EA9 /* EasyEngineCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = E9DAB27F89404EF8AAF37788 /* EasyEngineCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		2B44E4696DE85543EC588AE6 /* EasyEngineCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E9DAB27F89404EF8AAF37788 /* EasyEngineCore.framework */; };
+		5633A90A6BECDFDB532D4EA6 /* EasyKeyInputMethod.app in Embed Input Method */ = {isa = PBXBuildFile; fileRef = 503E31311041369A7AC96774 /* EasyKeyInputMethod.app */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		0E9FF5D3649CAC3D2E551904 /* KeyboardServiceNativeGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ACBDEBDA8F93EF9600C9A14 /* KeyboardServiceNativeGateTests.swift */; };
+		9EC7A110C50A2BC14F3EEFC6 /* UITestInputMethodManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B200C74029C0292D90B7D24 /* UITestInputMethodManager.swift */; };
+		2B259962334CE26AA46C4551 /* StatusItemIconRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A474D954BD08B30A4E6F8639 /* StatusItemIconRenderer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -373,6 +402,20 @@
 			remoteGlobalIDString = FD14874FB7904836BBCC64F4;
 			remoteInfo = EasyKeyKit;
 		};
+		6155C60EF42979114C773FD1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E9527389DB43494FA2D5813D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CDF1F8AC35D14B95968C1E7D;
+			remoteInfo = EasyEngineCore;
+		};
+		3648EFEA2BB45C7804EFCB4C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E9527389DB43494FA2D5813D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 26111720FBDADB49F6E0A286;
+			remoteInfo = EasyKeyInputMethod;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -397,6 +440,28 @@
 				E50000000000000000000001 /* EasyKeyLoginHelper.app in Embed Login Helper */,
 			);
 			name = "Embed Login Helper";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B278C2B0ADA9C514E5A8FD32 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				FA3FE9E4B9E0D2F4045B4EA9 /* EasyEngineCore.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F20D717F8AFAE8082D311F7B /* Embed Input Method */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "Contents/Library/Input Methods";
+			dstSubfolderSpec = 1;
+			files = (
+				5633A90A6BECDFDB532D4EA6 /* EasyKeyInputMethod.app in Embed Input Method */,
+			);
+			name = "Embed Input Method";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -715,6 +780,30 @@
 		EB020000000000000000007 /* TranslationPanelEventMonitoring.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TranslationPanelEventMonitoring.swift; sourceTree = "<group>"; };
 		EB04000000000000000001 /* EasyKeyApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EasyKeyApp.swift; sourceTree = "<group>"; };
 		EB04000000000000000002 /* LiveTranslationCredentialValidator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Translation/LiveTranslationCredentialValidator.swift; sourceTree = "<group>"; };
+		382308615058D2E63B320C31 /* InputBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyEngineCore/Settings/InputBackend.swift"; sourceTree = SOURCE_ROOT; };
+		24C6101CCE5747D2862A82B8 /* InputMethodSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyEngineCore/Engine/InputMethodSession.swift"; sourceTree = SOURCE_ROOT; };
+		BB0CC47204E1C2F4B44CA2D0 /* InputMethodSettingsReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyEngineCore/Settings/InputMethodSettingsReader.swift"; sourceTree = SOURCE_ROOT; };
+		6CE17052CEFDFCFCD57470AD /* KeyboardInputSourceObservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyKeyKit/Keyboard/Context/KeyboardInputSourceObservation.swift"; sourceTree = SOURCE_ROOT; };
+		1C68B69FCA732BDD2A41C1FA /* EasyKeyInputSourceStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyKeyKit/EasyKeyInputSourceStatus.swift"; sourceTree = SOURCE_ROOT; };
+		611B928C371269AAD090C5CC /* InputCapabilities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyKeyApp/Coordination/InputCapabilities.swift"; sourceTree = SOURCE_ROOT; };
+		7C5E0AD3C97B754774B4C542 /* InputMethodInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyKeyApp/Coordination/InputMethodInstaller.swift"; sourceTree = SOURCE_ROOT; };
+		AC434C4FC8E8156D879E126A /* InputMethodManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyKeyApp/Coordination/InputMethodManager.swift"; sourceTree = SOURCE_ROOT; };
+		74115C75CED0A12D78AA5B0A /* NativeInputMethodSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyKeyApp/Features/Settings/Typing/NativeInputMethodSetupView.swift"; sourceTree = SOURCE_ROOT; };
+		D1AE09FEC7C97A647FF97D83 /* EasyKeyInputMethodMain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyKeyInputMethod/EasyKeyInputMethodMain.swift"; sourceTree = SOURCE_ROOT; };
+		9839AEE3561A6C348A5370C2 /* EasyKeyInputController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyKeyInputMethod/EasyKeyInputController.swift"; sourceTree = SOURCE_ROOT; };
+		943E16F9E3A7C22E0D5AD2EC /* InputMethodSessionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyKeyInputMethod/InputMethodSessionController.swift"; sourceTree = SOURCE_ROOT; };
+		019CC0881BB8D87F869000F6 /* InputMethodEventAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyKeyInputMethod/InputMethodEventAdapter.swift"; sourceTree = SOURCE_ROOT; };
+		6CD34C7F5CF7A97FA75C6721 /* InputMethodKeyCode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyKeyInputMethod/InputMethodKeyCode.swift"; sourceTree = SOURCE_ROOT; };
+		4EE576165F490DDB54078859 /* InputMethodSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyKeyTests/InputMethodSessionTests.swift"; sourceTree = SOURCE_ROOT; };
+		EEA4EFFC65EF9B5C3297D4CC /* InputMethodControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyKeyTests/InputMethodControllerTests.swift"; sourceTree = SOURCE_ROOT; };
+		43C8A86D3E7DBEF36DE7F1C0 /* InputMethodSettingsReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyKeyTests/InputMethodSettingsReaderTests.swift"; sourceTree = SOURCE_ROOT; };
+		732ED26A2835EE8306BCFEBF /* InputMethodManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyKeyTests/InputMethodManagerTests.swift"; sourceTree = SOURCE_ROOT; };
+		7EEFABC4F2E0C2B1F8F0E923 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "EasyKeyInputMethod/Info.plist"; sourceTree = SOURCE_ROOT; };
+		DA86CC3A708D25B5E9D8D5D6 /* EasyKeyInputMethod.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "EasyKeyInputMethod/EasyKeyInputMethod.entitlements"; sourceTree = SOURCE_ROOT; };
+		503E31311041369A7AC96774 /* EasyKeyInputMethod.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EasyKeyInputMethod.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4ACBDEBDA8F93EF9600C9A14 /* KeyboardServiceNativeGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyKeyTests/KeyboardServiceNativeGateTests.swift"; sourceTree = SOURCE_ROOT; };
+		5B200C74029C0292D90B7D24 /* UITestInputMethodManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyKeyApp/Coordination/UITestInputMethodManager.swift"; sourceTree = SOURCE_ROOT; };
+		A474D954BD08B30A4E6F8639 /* StatusItemIconRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "EasyKeyApp/Coordination/StatusItemIconRenderer.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -761,6 +850,14 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D42B77C76D9DE048AA39F746 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2B44E4696DE85543EC588AE6 /* EasyEngineCore.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -866,6 +963,7 @@
 				9D4815F5A38D4F209EC6CFF7 /* EasyEngineCore */,
 				9B4FE432A5344A07B7A935D7 /* EasyKeyKit */,
 				15044B1CFA014B1DB4DC9FD4 /* EasyKeyLoginHelper */,
+				CBACCD1292F3A34204B48762 /* EasyKeyInputMethod */,
 				8F9DE67692914E5486C72269 /* EasyKeyTests */,
 				55DEBEC5879C4EA19B8930FE /* EasyKeyUITests */,
 				4F8E8758B3F84376990E899F /* Fixtures */,
@@ -895,6 +993,7 @@
 		8F9DE67692914E5486C72269 /* EasyKeyTests */ = {
 			isa = PBXGroup;
 			children = (
+				4ACBDEBDA8F93EF9600C9A14 /* KeyboardServiceNativeGateTests.swift */,
 				EAF9000000000000000003 /* KeyboardMacroExpanderTests.swift */,
 				7FFE2ABD90F34C43804837CF /* VietnameseEngineTests.swift */,
 				C3D2A1B0C3D2A1B00000000002 /* VietnameseEngineLiteralTokenTests.swift */,
@@ -1130,6 +1229,7 @@
 		C3C100000000000000000001 /* Engine */ = {
 			isa = PBXGroup;
 			children = (
+				24C6101CCE5747D2862A82B8 /* InputMethodSession.swift */,
 				EAF60000000000000000003 /* LiveConfidence.swift */,
 				EAF60000000000000000002 /* EncodingCodec.swift */,
 				EAF60000000000000000001 /* EngineConfiguration.swift */,
@@ -1155,6 +1255,8 @@
 		C3C100000000000000000002 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				382308615058D2E63B320C31 /* InputBackend.swift */,
+				BB0CC47204E1C2F4B44CA2D0 /* InputMethodSettingsReader.swift */,
 				6F9A49BB0924AD4EBC4C092A /* Shortcut.swift */,
 				149BC8C9BEFFC267117465CE /* TypingOptions.swift */,
 				372CF7BB5690B487002373BC /* CompatibilityOptions.swift */,
@@ -1256,6 +1358,7 @@
 		E38BCD9AF3E6436288F95A87 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				503E31311041369A7AC96774 /* EasyKeyInputMethod.app */,
 				3555F8B28BD44751B6D52EE6 /* EasyKeyApp.app */,
 				E9DAB27F89404EF8AAF37788 /* EasyEngineCore.framework */,
 				269D3453A4B74B408D59CD25 /* EasyKeyKit.framework */,
@@ -1330,6 +1433,7 @@
 		F1C100000000000000000004 /* Typing */ = {
 			isa = PBXGroup;
 			children = (
+				74115C75CED0A12D78AA5B0A /* NativeInputMethodSetupView.swift */,
 				F1A100000000000000000004 /* TypingSettingsView.swift */,
 			);
 			path = Typing;
@@ -1409,6 +1513,11 @@
 		F2C100000000000000000001 /* Coordination */ = {
 			isa = PBXGroup;
 			children = (
+				A474D954BD08B30A4E6F8639 /* StatusItemIconRenderer.swift */,
+				5B200C74029C0292D90B7D24 /* UITestInputMethodManager.swift */,
+				611B928C371269AAD090C5CC /* InputCapabilities.swift */,
+				7C5E0AD3C97B754774B4C542 /* InputMethodInstaller.swift */,
+				AC434C4FC8E8156D879E126A /* InputMethodManager.swift */,
 				F2A100000000000000000001 /* LoginItemController.swift */,
 				F2A100000000000000000002 /* SettingsWindowPresenter.swift */,
 				F2A10000000000000000000B /* AppMainMenuInstaller.swift */,
@@ -1432,6 +1541,20 @@
 				F2A100000000000000000006 /* SettingsStore.swift */,
 			);
 			path = Settings;
+			sourceTree = "<group>";
+		};
+		CBACCD1292F3A34204B48762 /* EasyKeyInputMethod */ = {
+			isa = PBXGroup;
+			children = (
+				D1AE09FEC7C97A647FF97D83 /* EasyKeyInputMethodMain.swift */,
+				9839AEE3561A6C348A5370C2 /* EasyKeyInputController.swift */,
+				943E16F9E3A7C22E0D5AD2EC /* InputMethodSessionController.swift */,
+				019CC0881BB8D87F869000F6 /* InputMethodEventAdapter.swift */,
+				6CD34C7F5CF7A97FA75C6721 /* InputMethodKeyCode.swift */,
+				7EEFABC4F2E0C2B1F8F0E923 /* Info.plist */,
+				DA86CC3A708D25B5E9D8D5D6 /* EasyKeyInputMethod.entitlements */,
+			);
+			path = EasyKeyInputMethod;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -1516,6 +1639,7 @@
 				5567D87881AD4426A43F1C4E /* Resources */,
 				289992A8D544D9BFD1B4CCDE /* Embed Frameworks */,
 				E50000000000000000000003 /* Embed Login Helper */,
+				F20D717F8AFAE8082D311F7B /* Embed Input Method */,
 			);
 			buildRules = (
 			);
@@ -1524,6 +1648,7 @@
 				DA21C5B6731642C08568FA2F /* PBXTargetDependency */,
 				672FBF3E4DBC43C4B32149EF /* PBXTargetDependency */,
 				E50000000000000000000004 /* PBXTargetDependency */,
+				2BC8C6CCCCE141CFFCF39C2D /* PBXTargetDependency */,
 			);
 			name = EasyKeyApp;
 			packageProductDependencies = (
@@ -1549,6 +1674,25 @@
 			productName = EasyKeyKit;
 			productReference = 269D3453A4B74B408D59CD25 /* EasyKeyKit.framework */;
 			productType = "com.apple.product-type.framework";
+		};
+		26111720FBDADB49F6E0A286 /* EasyKeyInputMethod */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 794B066D0BC477325C784823 /* Build configuration list for PBXNativeTarget "EasyKeyInputMethod" */;
+			buildPhases = (
+				0173461F9CE34F7074403D73 /* Sources */,
+				D42B77C76D9DE048AA39F746 /* Frameworks */,
+				73973BF6129B6D8A07011332 /* Resources */,
+				B278C2B0ADA9C514E5A8FD32 /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C7CA03712D84DD0D876C50B7 /* PBXTargetDependency */,
+			);
+			name = EasyKeyInputMethod;
+			productName = EasyKeyInputMethod;
+			productReference = 503E31311041369A7AC96774 /* EasyKeyInputMethod.app */;
+			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
@@ -1600,6 +1744,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				26111720FBDADB49F6E0A286 /* EasyKeyInputMethod */,
 				D99FC80B25BB44FABF10D117 /* EasyKeyApp */,
 				CDF1F8AC35D14B95968C1E7D /* EasyEngineCore */,
 				FD14874FB7904836BBCC64F4 /* EasyKeyKit */,
@@ -1638,6 +1783,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		73973BF6129B6D8A07011332 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EFEA623AF60B9BAE68F0A29F /* AppIcon.icns in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -1653,6 +1806,15 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0E9FF5D3649CAC3D2E551904 /* KeyboardServiceNativeGateTests.swift in Sources */,
+				EA500C02B2466235B7800D53 /* InputMethodKeyCode.swift in Sources */,
+				047457A090BB41EC63BFD4BD /* InputMethodEventAdapter.swift in Sources */,
+				620C4978A7D5A61BD21749C4 /* InputMethodSessionController.swift in Sources */,
+				32F3FB0C4ADBC94D17802E5A /* EasyKeyInputController.swift in Sources */,
+				7B566DE578308E516757A41A /* InputMethodManagerTests.swift in Sources */,
+				C94643E7A014EC019B18DE4C /* InputMethodSettingsReaderTests.swift in Sources */,
+				8A3C2B289E4131DEC41C8985 /* InputMethodControllerTests.swift in Sources */,
+				33484E4ABA40F24DBB09A1B4 /* InputMethodSessionTests.swift in Sources */,
 				BC7B47D0591F48D88E9FC862 /* VietnameseEngineTests.swift in Sources */,
 				C3D2A1B0C3D2A1B00000000001 /* VietnameseEngineLiteralTokenTests.swift in Sources */,
 				D5679436333E40CC9EA2A6F9 /* VietnameseEngineTonePlacementTests.swift in Sources */,
@@ -1801,6 +1963,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FD694CB8EB56B7407CB2D95E /* InputMethodSettingsReader.swift in Sources */,
+				74A7EC31BC8453272BA03217 /* InputMethodSession.swift in Sources */,
+				B26F767E59A2DCD0253F46DD /* InputBackend.swift in Sources */,
 				E2EFB585DDF347E9A7A81AC2 /* VietnameseEngine.swift in Sources */,
 				72EC60644F981DF78A4FF988 /* VietnameseEncoding.swift in Sources */,
 				864303743946E3F875B1CCA9 /* KeyEvent.swift in Sources */,
@@ -1856,6 +2021,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2B259962334CE26AA46C4551 /* StatusItemIconRenderer.swift in Sources */,
+				9EC7A110C50A2BC14F3EEFC6 /* UITestInputMethodManager.swift in Sources */,
+				AE491CEEC8CDEF26C3D68BDF /* NativeInputMethodSetupView.swift in Sources */,
+				9932E4BDFD870CDA7AE63072 /* InputMethodManager.swift in Sources */,
+				C42F9182AE7E7D4B0C16F7BD /* InputMethodInstaller.swift in Sources */,
+				0A3F02A4B59FF2B17D43CC36 /* InputCapabilities.swift in Sources */,
 				C271A2A1B0474C1485F4E158 /* AppDelegate.swift in Sources */,
 				3DAE11ABE94642D98112D3E6 /* AppCoordinator.swift in Sources */,
 				F2B100000000000000000001 /* LoginItemController.swift in Sources */,
@@ -1955,6 +2126,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6A46DAF3EEE8C0E1FA4F2512 /* EasyKeyInputSourceStatus.swift in Sources */,
+				C70D520F2FA327E7A6FBE10D /* KeyboardInputSourceObservation.swift in Sources */,
 				A5A06412B4D04B908C3AFD30 /* EasyKeyKit.swift in Sources */,
 				E40000000000000000000001 /* AppCompatibility.swift in Sources */,
 				E40000000000000000000002 /* KeySynthesizer.swift in Sources */,
@@ -1974,6 +2147,18 @@
 				EAFE000000000000000002 /* ChromiumAddressBarContextResolver.swift in Sources */,
 				EAFE000000000000000003 /* SpotlightContextResolver.swift in Sources */,
 				EB00000000000000000001 /* KeyboardSleepWakeObserver.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0173461F9CE34F7074403D73 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				34C0785CD0C81AA0585218A8 /* EasyKeyInputMethodMain.swift in Sources */,
+				DE64951B6840A6382CD701B6 /* EasyKeyInputController.swift in Sources */,
+				302CAE54EE5146B774200EF7 /* InputMethodSessionController.swift in Sources */,
+				B191D5BF6291F45BE1EFF6D2 /* InputMethodEventAdapter.swift in Sources */,
+				DC70EAA969B724CC20148072 /* InputMethodKeyCode.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2024,6 +2209,16 @@
 			isa = PBXTargetDependency;
 			target = 992BE9D15E8D4B45964A31CE /* EasyKeyLoginHelper */;
 			targetProxy = E50000000000000000000002 /* PBXContainerItemProxy */;
+		};
+		C7CA03712D84DD0D876C50B7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CDF1F8AC35D14B95968C1E7D /* EasyEngineCore */;
+			targetProxy = 6155C60EF42979114C773FD1 /* PBXContainerItemProxy */;
+		};
+		2BC8C6CCCCE141CFFCF39C2D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 26111720FBDADB49F6E0A286 /* EasyKeyInputMethod */;
+			targetProxy = 3648EFEA2BB45C7804EFCB4C /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -2347,6 +2542,50 @@
 			};
 			name = Release;
 		};
+		5BEB23DB2C7DB8E36B68AFC1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = EasyKeyInputMethod/EasyKeyInputMethod.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 15;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = EasyKeyInputMethod/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = one.ifelse.inputmethod.EasyKey;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		9EF56E1D443014AAD122EA1A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = EasyKeyInputMethod/EasyKeyInputMethod.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 15;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = EasyKeyInputMethod/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = one.ifelse.inputmethod.EasyKey;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -2409,6 +2648,15 @@
 			buildConfigurations = (
 				1E76E1BC6D094AEF84CE9CCF /* Debug */,
 				6654A162DD884BBC9E27FFBF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		794B066D0BC477325C784823 /* Build configuration list for PBXNativeTarget "EasyKeyInputMethod" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5BEB23DB2C7DB8E36B68AFC1 /* Debug */,
+				9EF56E1D443014AAD122EA1A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

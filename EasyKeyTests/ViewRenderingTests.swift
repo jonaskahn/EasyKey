@@ -91,7 +91,7 @@ final class ViewRenderingTests: XCTestCase {
     }
 
     func testBehaviorSettingsView_Renders() {
-        render { BehaviorSettingsView(settingsStore: coordinator.settingsStore) }
+        render { BehaviorSettingsView(settingsStore: coordinator.settingsStore, coordinator: coordinator) }
     }
 
     func testBehaviorSettingsView_AddsUniqueApplicationsToBothLists() throws {
@@ -99,7 +99,7 @@ final class ViewRenderingTests: XCTestCase {
         let secondApp = try makeApplicationBundle(name: "Second", bundleIdentifier: "dev.example.Second")
         let invalidURL = tempDirectory.appendingPathComponent("Invalid.txt")
         try Data().write(to: invalidURL)
-        let view = BehaviorSettingsView(settingsStore: coordinator.settingsStore)
+        let view = BehaviorSettingsView(settingsStore: coordinator.settingsStore, coordinator: coordinator)
 
         view.addApplications(at: [firstApp, firstApp, invalidURL], to: .compatibilityMode)
         view.addApplications(at: [secondApp], to: .ignored)
@@ -117,7 +117,7 @@ final class ViewRenderingTests: XCTestCase {
             $0.compatibility.compatibilityModeApplicationBundleIdentifiers = ["dev.example.First", "dev.example.Keep"]
             $0.compatibility.ignoredApplicationBundleIdentifiers = ["dev.example.Second", "dev.example.Keep"]
         }
-        let view = BehaviorSettingsView(settingsStore: coordinator.settingsStore)
+        let view = BehaviorSettingsView(settingsStore: coordinator.settingsStore, coordinator: coordinator)
 
         view.forget("dev.example.First", from: .compatibilityMode)
         view.forget("dev.example.Second", from: .ignored)
@@ -133,7 +133,7 @@ final class ViewRenderingTests: XCTestCase {
     }
 
     func testBehaviorSettingsView_SettingBindingReadsAndWrites() {
-        let view = BehaviorSettingsView(settingsStore: coordinator.settingsStore)
+        let view = BehaviorSettingsView(settingsStore: coordinator.settingsStore, coordinator: coordinator)
         let binding = view.setting(\.compatibility.otherLanguageSupport)
 
         XCTAssertFalse(binding.wrappedValue)
@@ -143,7 +143,7 @@ final class ViewRenderingTests: XCTestCase {
     }
 
     func testBehaviorSettingsView_AppendUniquePreservesOrder() {
-        let view = BehaviorSettingsView(settingsStore: coordinator.settingsStore)
+        let view = BehaviorSettingsView(settingsStore: coordinator.settingsStore, coordinator: coordinator)
         var values = ["first", "second"]
 
         view.appendUnique(["second", "third", "first", "fourth"], to: &values)
@@ -153,7 +153,7 @@ final class ViewRenderingTests: XCTestCase {
 
     func testBehaviorSettingsView_RejectsDropWithoutFileProvider() {
         let provider = NSItemProvider(object: "not a file" as NSString)
-        let view = BehaviorSettingsView(settingsStore: coordinator.settingsStore)
+        let view = BehaviorSettingsView(settingsStore: coordinator.settingsStore, coordinator: coordinator)
 
         XCTAssertFalse(view.acceptDrop([provider], into: .ignored))
     }
@@ -169,7 +169,7 @@ final class ViewRenderingTests: XCTestCase {
             item: dataAppURL.dataRepresentation as NSData,
             typeIdentifier: UTType.fileURL.identifier
         )
-        let view = BehaviorSettingsView(settingsStore: coordinator.settingsStore)
+        let view = BehaviorSettingsView(settingsStore: coordinator.settingsStore, coordinator: coordinator)
         let added = expectation(description: "Dropped applications added")
 
         XCTAssertTrue(view.acceptDrop([urlProvider, dataProvider], into: .ignored))
@@ -578,7 +578,7 @@ final class ViewRenderingTests: XCTestCase {
             $0.compatibility.compatibilityModeApplicationBundleIdentifiers = ["dev.example.App"]
             $0.compatibility.ignoredApplicationBundleIdentifiers = ["dev.example.Ignore"]
         }
-        render { BehaviorSettingsView(settingsStore: coordinator.settingsStore) }
+        render { BehaviorSettingsView(settingsStore: coordinator.settingsStore, coordinator: coordinator) }
     }
 
     func testMenuPopoverView_RendersWithPausedKeyboard() {

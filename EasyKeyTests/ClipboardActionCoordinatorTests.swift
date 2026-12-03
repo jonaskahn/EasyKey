@@ -107,9 +107,65 @@ final class ClipboardActionCoordinatorTests: XCTestCase {
         write: @escaping (ClipboardEntry) throws -> Void,
         close: @escaping () -> Void,
         reactivate: @escaping () -> Bool,
-        synthesize: @escaping () -> Bool
+        synthesize: @escaping () -> Bool,
+        pasteAvailable: @escaping () -> Bool = { true },
+        delay: Duration = .zero
     ) -> ClipboardActionCoordinator {
-        ClipboardActionCoordinator(writeEntry: write, closePanel: close, reactivatePrevious: reactivate, synthesizePaste: synthesize)
+        ClipboardActionCoordinator(
+            writeEntry: write,
+            closePanel: close,
+            reactivatePrevious: reactivate,
+            synthesizePaste: synthesize,
+            pasteDelay: delay,
+            isPasteAvailable: pasteAvailable
+        )
+    }
+
+    func testPasteImmediatelyFallsBackToCopyOnlyWhenPasteUnavailable() {
+        var events: [String] = []
+        let coordinator = makeCoordinator(
+            write: { _ in events.append("write") },
+            close: { events.append("close") },
+            reactivate: { events.append("reactivate"); return true },
+            synthesize: { events.append("paste"); return true },
+            pasteAvailable: { false }
+        )
+        coordinator.setPasteAvailable(false)
+        coordinator.perform(entry(), action: .pasteImmediately)
+        XCTAssertEqual(events, ["write", "close"], "native mode must copy, never reactivate or paste")
+        XCTAssertNil(coordinator.lastError)
+    }
+
+    func testBackendSwitchDuringPasteDelayCancelsSynthesis() async {
+        var pasted = false
+        let coordinator = makeCoordinator(
+            write: { _ in },
+            close: {},
+            reactivate: { true },
+            synthesize: { pasted = true; return true },
+            delay: .milliseconds(30)
+        )
+        coordinator.perform(entry(), action: .pasteImmediately)
+        coordinator.setPasteAvailable(false)
+        try? await Task.sleep(nanoseconds: 120_000_000)
+        XCTAssertFalse(pasted, "a backend switch mid-delay must suppress Command-V")
+        // The switch cancels the queued paste outright, so no error is surfaced.
+        XCTAssertNil(coordinator.lastError)
+    }
+
+    func testReapplyingOptionsCannotReEnablePasteWhileNative() {
+        var pasted = false
+        let coordinator = makeCoordinator(
+            write: { _ in },
+            close: {},
+            reactivate: { true },
+            synthesize: { pasted = true; return true },
+            pasteAvailable: { false }
+        )
+        coordinator.setPasteAvailable(false)
+        coordinator.perform(entry(), action: .pasteImmediately)
+        coordinator.copyOnly(entry())
+        XCTAssertFalse(pasted)
     }
 
     private func entry() -> ClipboardEntry {

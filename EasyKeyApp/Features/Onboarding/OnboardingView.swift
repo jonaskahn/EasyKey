@@ -128,6 +128,10 @@ struct OnboardingStepContent: View {
     @ObservedObject var settingsStore: SettingsStore
     @ObservedObject private var localization = LocalizationStore.shared
 
+    private var backend: InputBackend {
+        settingsStore.settings.system.inputBackend
+    }
+
     var body: some View {
         switch step {
         case 0:
@@ -138,17 +142,32 @@ struct OnboardingStepContent: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text(localization.string(.onboardingAccessibilityBody))
                     .fixedSize(horizontal: false, vertical: true)
-                HealthPill(health: coordinator.keyboardHealth, paused: coordinator.keyboardPaused)
-                if coordinator.keyboardHealth != .active {
-                    Button(localization.string(.onboardingGrantAccessibility)) {
-                        coordinator.requestAccessibilityPermission()
+                if backend == .nativeIME {
+                    Text(localization.string(.onboardingNativeBody))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    HealthPill(health: coordinator.keyboardHealth, paused: coordinator.keyboardPaused)
+                    if coordinator.keyboardHealth != .active {
+                        Button(localization.string(.onboardingGrantAccessibility)) {
+                            coordinator.requestAccessibilityPermission()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("Grant Accessibility Access")
                     }
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("Grant Accessibility Access")
                 }
             }
         case 2:
             Form {
+                Picker(localization.string(.onboardingBackend), selection: Binding(
+                    get: { settingsStore.settings.system.inputBackend },
+                    set: { value in Task { await coordinator.setInputBackend(value) } }
+                )) {
+                    Text(localization.string(.backendAccessibility)).tag(InputBackend.accessibility)
+                    Text(localization.string(.backendNative)).tag(InputBackend.nativeIME)
+                }
+                .accessibilityIdentifier("OnboardingBackendPicker")
+
                 Picker(localization.string(.onboardingInputMethod), selection: Binding(
                     get: { settingsStore.settings.input.inputMethod },
                     set: { value in settingsStore.update { $0.input.inputMethod = value } }
@@ -172,6 +191,10 @@ struct OnboardingStepContent: View {
             .formStyle(.grouped)
             .scrollDisabled(true)
             .frame(height: 120)
+
+            if backend == .nativeIME {
+                NativeInputMethodSetupView(coordinator: coordinator)
+            }
         default:
             VStack(alignment: .leading, spacing: 12) {
                 Form {

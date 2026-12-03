@@ -21,6 +21,9 @@ final class ClipboardActionCoordinator: ObservableObject {
     private let synthesizePaste: () -> Bool
     private let isTargetFocused: () -> Bool
     private let pasteDelay: Duration
+    /// Runtime gate re-evaluated at every paste attempt, including after the
+    /// delay, so switching backends mid-flight can never synthesize a key.
+    private let isPasteAvailable: () -> Bool
 
     @Published private(set) var lastError: ClipboardActionError?
     private var pasteTask: Task<Void, Never>?
@@ -31,7 +34,8 @@ final class ClipboardActionCoordinator: ObservableObject {
         reactivatePrevious: @escaping () -> Bool,
         synthesizePaste: @escaping () -> Bool,
         isTargetFocused: @escaping () -> Bool = { true },
-        pasteDelay: Duration = .zero
+        pasteDelay: Duration = .zero,
+        isPasteAvailable: @escaping () -> Bool = { true }
     ) {
         self.writeEntry = writeEntry
         self.closePanel = closePanel
@@ -39,6 +43,18 @@ final class ClipboardActionCoordinator: ObservableObject {
         self.synthesizePaste = synthesizePaste
         self.isTargetFocused = isTargetFocused
         self.pasteDelay = pasteDelay
+        self.isPasteAvailable = isPasteAvailable
+    }
+
+    /// Explicit runtime permission set by `ClipboardServices` from the active
+    /// capabilities.
+    private(set) var allowsPaste = true
+
+    func setPasteAvailable(_ available: Bool) {
+        allowsPaste = available
+        if !available {
+            cancelPendingPaste()
+        }
     }
 
     func perform(_ entry: ClipboardEntry, action: ClipboardSelectionAction) {
@@ -48,6 +64,10 @@ final class ClipboardActionCoordinator: ObservableObject {
         case .copyOnly:
             copyOnly(entry)
         case .pasteImmediately:
+            guard allowsPaste, isPasteAvailable() else {
+                copyOnly(entry)
+                return
+            }
             pasteImmediately(entry)
         }
     }
@@ -98,6 +118,10 @@ final class ClipboardActionCoordinator: ObservableObject {
     }
 
     private func pasteIfFocused() {
+        guard allowsPaste, isPasteAvailable() else {
+            lastError = .accessibilityDenied
+            return
+        }
         guard isTargetFocused() else {
             lastError = .focusChanged
             return

@@ -49,8 +49,7 @@ final class SystemStatusPopoverClickMonitor: StatusPopoverClickMonitoring {
                 handler(event)
                 return event
             }
-        )
-        else {
+        ) else {
             return nil
         }
         return PopoverMonitorRegistration { NSEvent.removeMonitor(monitor) }
@@ -60,8 +59,7 @@ final class SystemStatusPopoverClickMonitor: StatusPopoverClickMonitoring {
         guard let monitor = NSEvent.addGlobalMonitorForEvents(
             matching: [.leftMouseDown, .rightMouseDown],
             handler: { _ in handler() }
-        )
-        else {
+        ) else {
             return nil
         }
         return PopoverMonitorRegistration { NSEvent.removeMonitor(monitor) }
@@ -291,7 +289,8 @@ final class StatusItemController {
     func update(
         settings: EasyKeySettings,
         keyboardHealth: KeyboardService.Health,
-        keyboardPaused: Bool
+        keyboardPaused: Bool,
+        nativeStatusTitle: String? = nil
     ) {
         guard let button = statusItem?.button else { return }
         let language = settings.input.language
@@ -302,8 +301,8 @@ final class StatusItemController {
         let iconKey = StatusIconKey(
             style: settings.system.menuBarIconStyle,
             language: language,
-            health: keyboardHealth,
-            paused: keyboardPaused,
+            health: nativeStatusTitle == nil ? keyboardHealth : .stopped,
+            paused: nativeStatusTitle == nil && keyboardPaused,
             grayIcon: grayIcon,
             scale: settings.system.menuBarIconScale,
             appearanceName: appearance.name.rawValue
@@ -315,22 +314,72 @@ final class StatusItemController {
             return
         }
         lastIconKey = iconKey
+        guard nativeStatusTitle == nil else {
+            applyNativeStatus(
+                nativeStatusTitle ?? "",
+                button: button,
+                settings: settings,
+                appearance: appearance,
+                scale: scale
+            )
+            return
+        }
 
+        button.image = legacyImage(LegacyIconInputs(
+            settings: settings,
+            health: keyboardHealth,
+            paused: keyboardPaused,
+            language: language,
+            grayIcon: grayIcon,
+            scale: scale,
+            appearance: appearance
+        ))
+        button.contentTintColor = nil
+        button.setAccessibilityLabel(
+            localization.format(.a11yMenuBarState, menuBarStateTitle(
+                for: language,
+                keyboardHealth: keyboardHealth,
+                keyboardPaused: keyboardPaused
+            ))
+        )
+        lastIconImage = button.image
+    }
+
+    private struct LegacyIconInputs {
+        var settings: EasyKeySettings
+        var health: KeyboardService.Health
+        var paused: Bool
+        var language: InputLanguage
+        var grayIcon: Bool
+        var scale: CGFloat
+        var appearance: NSAppearance
+    }
+
+    private func legacyImage(_ inputs: LegacyIconInputs) -> NSImage? {
+        let settings = inputs.settings
+        let keyboardHealth = inputs.health
+        let keyboardPaused = inputs.paused
+        let language = inputs.language
+        let grayIcon = inputs.grayIcon
+        let scale = inputs.scale
+        let appearance = inputs.appearance
         let image: NSImage?
-        let tintColor: NSColor?
         if keyboardPaused {
-            image = Self.tintedSystemImage(named: "pause.circle", color: .systemOrange, appearance: appearance, scale: scale)
-            tintColor = nil
+            image = StatusItemIconRenderer.tintedSystemImage(
+                named: "pause.circle",
+                color: .systemOrange,
+                appearance: appearance,
+                scale: scale
+            )
         } else if keyboardHealth == .requestingPermission || keyboardHealth == .failed || keyboardHealth == .degraded {
-            image = Self.tintedSystemImage(
+            image = StatusItemIconRenderer.tintedSystemImage(
                 named: "exclamationmark.triangle",
                 color: .systemRed,
                 appearance: appearance,
                 scale: scale
             )
-            tintColor = nil
         } else {
-            image = Self.menuBarImage(
+            image = StatusItemIconRenderer.menuBarImage(
                 named: Self.menuBarAssetName(
                     style: settings.system.menuBarIconStyle,
                     language: language
@@ -339,18 +388,27 @@ final class StatusItemController {
                 appearance: appearance,
                 scale: scale
             )
-            tintColor = nil
         }
+        return image
+    }
 
-        button.image = image
-        button.contentTintColor = tintColor
-        button.setAccessibilityLabel(
-            localization.format(.a11yMenuBarState, menuBarStateTitle(
-                for: language,
-                keyboardHealth: keyboardHealth,
-                keyboardPaused: keyboardPaused
-            ))
+    /// Native IME mode bypasses the legacy health-based title and icon.
+    private func applyNativeStatus(
+        _ title: String,
+        button: NSStatusBarButton,
+        settings: EasyKeySettings,
+        appearance: NSAppearance,
+        scale: CGFloat
+    ) {
+        let image = StatusItemIconRenderer.menuBarImage(
+            named: Self.menuBarAssetName(style: settings.system.menuBarIconStyle, language: settings.input.language),
+            asTemplate: settings.system.grayMenuIcon,
+            appearance: appearance,
+            scale: scale
         )
+        button.image = image
+        button.contentTintColor = nil
+        button.setAccessibilityLabel(localization.format(.a11yMenuBarState, title))
         lastIconImage = image
     }
 
@@ -417,69 +475,10 @@ final class StatusItemController {
         }
     }
 
-    private static func tintedSystemImage(
-        named systemName: String,
-        color: NSColor,
-        appearance: NSAppearance,
-        scale: CGFloat
-    ) -> NSImage? {
-        guard let symbol = NSImage(systemSymbolName: systemName, accessibilityDescription: "EasyKey") else {
-            return nil
-        }
-        let configured =
-            symbol.withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 14 * scale, weight: .regular))
-                ?? symbol
-        let size = NSSize(width: 18 * scale, height: 18 * scale)
-
-        let rendered = NSImage(size: size, flipped: false) { bounds in
-            appearance.performAsCurrentDrawingAppearance {
-                let drawSize = configured.size
-                let drawRect = NSRect(
-                    x: (bounds.width - drawSize.width) / 2,
-                    y: (bounds.height - drawSize.height) / 2,
-                    width: drawSize.width,
-                    height: drawSize.height
-                )
-                configured.draw(in: drawRect)
-                color.set()
-                bounds.fill(using: .sourceAtop)
-            }
-            return true
-        }
-        rendered.isTemplate = false
-        return rendered
-    }
-
     static func menuBarAssetName(
         style: SystemOptions.MenuBarIconStyle,
         language: InputLanguage
     ) -> String {
         "MenuBarStyle\(style.rawValue)\(language == .vietnamese ? "V" : "E")"
-    }
-
-    private static func menuBarImage(
-        named name: String,
-        asTemplate: Bool,
-        appearance: NSAppearance,
-        scale: CGFloat
-    ) -> NSImage? {
-        guard let base = NSImage(named: name) else { return nil }
-        let size = NSSize(width: 18 * scale, height: 18 * scale)
-
-        if asTemplate {
-            let image = base.copy() as? NSImage ?? base
-            image.size = size
-            image.isTemplate = true
-            return image
-        }
-
-        let rendered = NSImage(size: size, flipped: false) { rect in
-            appearance.performAsCurrentDrawingAppearance {
-                base.draw(in: rect)
-            }
-            return true
-        }
-        rendered.isTemplate = false
-        return rendered
     }
 }

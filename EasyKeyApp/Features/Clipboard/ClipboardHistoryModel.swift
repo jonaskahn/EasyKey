@@ -55,8 +55,21 @@ final class ClipboardHistoryModel: ObservableObject {
         payloadStore.totalByteCount
     }
 
+    /// Effective action after backend restrictions. Defaults to the saved
+    /// preference; native IME mode overrides it to copy-only without persisting
+    /// the override back into `options`.
+    private var effectiveSelectionAction: ClipboardSelectionAction?
+
     var currentSelectionAction: ClipboardSelectionAction {
-        options.selectionAction
+        effectiveSelectionAction ?? options.selectionAction
+    }
+
+    /// Sets the restriction implied by the active backend; `nil` restores the
+    /// saved preference.
+    func applyEffectiveSelectionAction(_ action: ClipboardSelectionAction?) {
+        guard effectiveSelectionAction != action else { return }
+        effectiveSelectionAction = action
+        objectWillChange.send()
     }
 
     func payloadData(for reference: String) -> Data? {

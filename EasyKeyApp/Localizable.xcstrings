@@ -1,6 +1,346 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "status.nativeSelected": {
+      "comment": "Menu bar",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EasyKey IME selected"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chọn bộ gõ EasyKey"
+          }
+        }
+      }
+    },
+    "status.nativeSelectSource": {
+      "comment": "Menu bar",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select EasyKey in Input Sources"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn EasyKey trong Nguồn nhập"
+          }
+        }
+      }
+    },
+    "clipboard.hintCopyOnly": {
+      "comment": "Clipboard panel footer",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied to clipboard; paste with ⌘V"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã sao chép; dán bằng ⌘V"
+          }
+        }
+      }
+    },
+    "backend.title": {
+      "comment": "Typing settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Input method backend"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phương thức nhập"
+          }
+        }
+      }
+    },
+    "backend.accessibility": {
+      "comment": "Typing settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessibility"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trợ năng"
+          }
+        }
+      }
+    },
+    "backend.native": {
+      "comment": "Typing settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Native input method (IME)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ gõ hệ thống (IME)"
+          }
+        }
+      }
+    },
+    "backend.description": {
+      "comment": "Typing settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessibility uses an event tap and synthesized keystrokes. The native input method types directly in macOS and needs no Accessibility permission."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trợ năng dùng event tap và mô phỏng phím. Bộ gõ hệ thống nhập trực tiếp trong macOS và không cần quyền Trợ năng."
+          }
+        }
+      }
+    },
+    "backend.unavailableReason": {
+      "comment": "Typing settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unavailable in IME mode; requires Accessibility mode"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không khả dụng ở chế độ IME; cần chế độ Trợ năng"
+          }
+        }
+      }
+    },
+    "nativeSetup.title": {
+      "comment": "Typing settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Native input method setup"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết lập bộ gõ hệ thống"
+          }
+        }
+      }
+    },
+    "nativeSetup.install": {
+      "comment": "Typing settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install and select EasyKey"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt và chọn EasyKey"
+          }
+        }
+      }
+    },
+    "nativeSetup.retry": {
+      "comment": "Typing settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thử lại"
+          }
+        }
+      }
+    },
+    "nativeSetup.openKeyboard": {
+      "comment": "Typing settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Keyboard Settings"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Cài đặt bàn phím"
+          }
+        }
+      }
+    },
+    "nativeSetup.notInstalled": {
+      "comment": "Typing settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EasyKey input method is not installed"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ gõ EasyKey chưa được cài đặt"
+          }
+        }
+      }
+    },
+    "nativeSetup.installedUnselected": {
+      "comment": "Typing settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed but not selected"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã cài đặt nhưng chưa chọn"
+          }
+        }
+      }
+    },
+    "nativeSetup.selected": {
+      "comment": "Typing settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EasyKey input method selected"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chọn bộ gõ EasyKey"
+          }
+        }
+      }
+    },
+    "nativeSetup.needsLogin": {
+      "comment": "Typing settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log out and log in to finish adding EasyKey"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đăng xuất và đăng nhập lại để hoàn tất thêm EasyKey"
+          }
+        }
+      }
+    },
+    "nativeSetup.explanation": {
+      "comment": "Typing settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typing continues even when EasyKey is quit, because macOS owns the input source."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Việc gõ vẫn tiếp tục khi thoát EasyKey vì macOS quản lý nguồn nhập."
+          }
+        }
+      }
+    },
+    "nativeSetup.error": {
+      "comment": "Typing settings",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setup failed: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiết lập thất bại: %@"
+          }
+        }
+      }
+    },
+    "onboarding.backend": {
+      "comment": "Onboarding",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typing backend"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phương thức nhập"
+          }
+        }
+      }
+    },
+    "onboarding.nativeBody": {
+      "comment": "Onboarding",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The native input method types without Accessibility permission. Select EasyKey in Input Sources to use it."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bộ gõ hệ thống không cần quyền Trợ năng. Chọn EasyKey trong Nguồn nhập để sử dụng."
+          }
+        }
+      }
+    },
     "language.system": {
       "comment": "Interface language option",
       "localizations": {

@@ -76,7 +76,8 @@ extension AppCoordinator {
                     encoding: .unicode,
                     currentApplicationName: "",
                     currentAppSmartSwitchStatus: "",
-                    keyboardPaused: false
+                    keyboardPaused: false,
+                    accessibilityFeaturesAvailable: true
                 )
             }
             let settings = settingsStore.settings
@@ -86,23 +87,32 @@ extension AppCoordinator {
                 encoding: settings.input.encoding,
                 currentApplicationName: currentApplicationName,
                 currentAppSmartSwitchStatus: currentAppSmartSwitchStatus,
-                keyboardPaused: keyboardPaused
+                keyboardPaused: keyboardPaused,
+                accessibilityFeaturesAvailable: inputCapabilities.allowsAccessibilityFeatures
             )
         }
     }
 
     func configureWorkspaceObserver() {
         workspaceObserver.onApplicationActivated = { [weak self] application in
-            self?.handleApplicationActivation(application)
-            self?.keyboardService.refreshPermission()
+            guard let self else { return }
+            handleApplicationActivation(application)
+            applyCapabilities()
+            guard inputCapabilities.allowsAccessibilityFeatures else { return }
+            keyboardService.refreshPermission()
         }
         workspaceObserver.onResetSession = { [weak self] in
-            self?.keyboardService.resetSession()
+            guard let self, inputCapabilities.allowsAccessibilityFeatures else { return }
+            keyboardService.resetSession()
         }
         workspaceObserver.onWake = { [weak self] in
-            self?.keyboardService.resetSession()
-            self?.keyboardService.handleSystemWake()
-            self?.clipboard.handleWake()
+            guard let self else { return }
+            applyCapabilities()
+            if inputCapabilities.allowsAccessibilityFeatures {
+                keyboardService.resetSession()
+                keyboardService.handleSystemWake()
+            }
+            clipboard.handleWake()
         }
     }
 
@@ -126,8 +136,64 @@ extension AppCoordinator {
     }
 
     func togglePopover() {
-        statusItemController.togglePopover {
-            self.keyboardService.refreshPermission()
+        statusItemController.togglePopover { [weak self] in
+            guard let self, inputCapabilities.allowsAccessibilityFeatures else { return }
+            keyboardService.refreshPermission()
+        }
+    }
+
+    /// Applies the effective capabilities and reconfigures every feature that
+    /// depends on the Accessibility pipeline. Called on every backend or
+    /// input-source change so no legacy path can be re-entered.
+    func applyCapabilities(for backend: InputBackend? = nil) {
+        let requested = backend ?? settingsStore.settings.system.inputBackend
+        let capabilities = InputCapabilities(
+            backend: requested,
+            nativeSourceSelected: inputMethodManager.currentCapabilities.nativeSourceSelected
+        )
+        guard capabilities != inputCapabilities else { return }
+        inputCapabilities = capabilities
+        applyCapabilitiesToServices(capabilities)
+    }
+
+    func applyCapabilitiesToServices(_ capabilities: InputCapabilities) {
+        inputCapabilities = capabilities
+        keyboardService.update(settings: settingsStore.settings)
+        if !capabilities.allowsAccessibilityFeatures {
+            keyboardService.stop()
+            keyboardPaused = false
+        }
+        translation.applyCapabilities(capabilities)
+        clipboard.applyCapabilities(capabilities)
+        applyDoubleCmdCBinding(capabilities)
+        updateStatusItem()
+        statusItemController.refreshPopoverContent(coordinator: self)
+    }
+
+    func applyDoubleCmdCBinding(_ capabilities: InputCapabilities) {
+        let options = settingsStore.settings.translation
+        let enabled = capabilities.allowsAccessibilityFeatures
+            && options.isEnabled
+            && options.cmdCDoublePressEnabled
+        if enabled {
+            keyboardService.setCmdCDoublePressHandler(windowMs: options.cmdCDoublePressWindowMs) { [weak self] in
+                self?.translation.activateFromDoubleCmdC()
+            }
+        } else {
+            keyboardService.clearCmdCDoublePressHandler()
+        }
+    }
+
+    func configureInputMethodManager() {
+        inputMethodManager.onCapabilitiesChanged = { [weak self] capabilities in
+            guard let self, capabilities != inputCapabilities else { return }
+            inputCapabilities = capabilities
+            applyCapabilitiesToServices(capabilities)
+        }
+        inputMethodManager.onChangeBackend = { [weak self] backend in
+            guard let self else { return }
+            settingsStore.update { $0.system.inputBackend = backend }
+            await settingsStore.saveNow()
         }
     }
 
@@ -145,6 +211,15 @@ extension AppCoordinator {
         }
     }
 
+    /// Import/reset can change the saved backend outside the picker; route it
+    /// through the same serialized transition once.
+    func applySavedBackendChange(_ backend: InputBackend) {
+        applyCapabilities(for: backend)
+        guard requestedBackend != backend else { return }
+        requestedBackend = backend
+        inputMethodManager.selectBackend(backend)
+    }
+
     func observeSettings() {
         var lastSettings: EasyKeySettings?
         var lastTranslationRuntimeObservation: TranslationRuntimeSettingsObservation?
@@ -154,8 +229,14 @@ extension AppCoordinator {
         settingsObserver = settingsStore.$settings.sink { [weak self] settings in
             guard let self else { return }
             let delta = SettingsDelta.delta(from: lastSettings ?? settings, to: settings)
+            let backendChanged = lastSettings == nil
+                ? false
+                : (delta.systemChanged && lastSettings?.system.inputBackend != settings.system.inputBackend)
             if lastSettings == nil || delta.inputChanged || delta.typingChanged || delta.compatibilityChanged || delta.macroChanged {
                 keyboardService.update(settings: settings)
+            }
+            if backendChanged {
+                applySavedBackendChange(settings.system.inputBackend)
             }
             if lastSettings == nil || delta.inputChanged {
                 macroStore.changeActiveEncoding(to: settings.input.encoding)
@@ -202,15 +283,19 @@ extension AppCoordinator {
             )
             if lastTranslationPopoverObservation != currentTranslationPopoverObservation {
                 lastTranslationPopoverObservation = currentTranslationPopoverObservation
-                let configuration = translation.makePopoverConfiguration(
-                    options: settings.translation,
-                    openSettings: { [weak self] in
-                        self?.showSettingsFromPopover(section: .translation)
-                    }
-                )
-                statusItemController.refreshPopoverContent(coordinator: self, translation: configuration)
+                refreshTranslationPopover(options: settings.translation)
             }
         }
+    }
+
+    func refreshTranslationPopover(options: TranslationOptions) {
+        let configuration = translation.makePopoverConfiguration(
+            options: options,
+            openSettings: { [weak self] in
+                self?.showSettingsFromPopover(section: .translation)
+            }
+        )
+        statusItemController.refreshPopoverContent(coordinator: self, translation: configuration)
     }
 
     func handleApplicationActivation(_ application: NSRunningApplication?) {
@@ -240,7 +325,8 @@ extension AppCoordinator {
         statusItemController.update(
             settings: settings,
             keyboardHealth: keyboardHealth,
-            keyboardPaused: keyboardPaused
+            keyboardPaused: keyboardPaused,
+            nativeStatusTitle: inputCapabilities.allowsAccessibilityFeatures ? nil : inputStatusTitle
         )
     }
 }

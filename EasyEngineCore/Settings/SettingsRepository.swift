@@ -28,14 +28,14 @@ public final class SettingsRepository {
         }
     }
 
-    public static var defaultFileURL: URL {
+    public nonisolated static var defaultFileURL: URL {
         resolveDefaultFileURL(fileManager: .default)
     }
 
     /// Test seam: resolves the default settings file URL with an injected
     /// `FileManager` so the Application Support / Caches fallback chain is
     /// reachable from tests. Production callers use `defaultFileURL`.
-    static func resolveDefaultFileURL(fileManager: FileManager) -> URL {
+    nonisolated static func resolveDefaultFileURL(fileManager: FileManager) -> URL {
         let preferredParent: URL
         if let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
             preferredParent = appSupport
@@ -153,7 +153,15 @@ public final class SettingsRepository {
         }
     }
 
-    private static func migrate(_ settings: EasyKeySettings) -> EasyKeySettings {
+    /// Decodes a persisted settings document without writing anything. Returns
+    /// nil for malformed documents and for schemas newer than this build, so
+    /// read-only consumers keep their last valid snapshot.
+    public nonisolated static func decode(_ data: Data) -> EasyKeySettings? {
+        decodeSupportedSettings(from: data)
+    }
+
+    /// Stateless migration used by both the repository and read-only readers.
+    nonisolated static func migrate(_ settings: EasyKeySettings) -> EasyKeySettings {
         var migrated = settings
         if migrated.schemaVersion < EasyKeySettings.currentSchemaVersion {
             migrated.schemaVersion = EasyKeySettings.currentSchemaVersion
@@ -161,7 +169,7 @@ public final class SettingsRepository {
         return migrated
     }
 
-    private static func decodeSupportedSettings(from data: Data) -> EasyKeySettings? {
+    nonisolated static func decodeSupportedSettings(from data: Data) -> EasyKeySettings? {
         let migratedData = SettingsMigration.migrate(data)
         guard let decoded = try? JSONDecoder().decode(EasyKeySettings.self, from: migratedData),
               decoded.schemaVersion <= EasyKeySettings.currentSchemaVersion

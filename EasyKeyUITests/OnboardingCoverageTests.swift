@@ -85,6 +85,39 @@ final class OnboardingCoverageTests: XCTestCase {
         _ = grantButton.waitForExistence(timeout: 3)
     }
 
+    func testOnboardingNativeBackendHidesAccessibilityGrant() {
+        launchApp()
+        XCTAssertTrue(app.descendants(matching: .any)["Welcome"].waitForExistence(timeout: 5))
+        for _ in 0 ..< 2 {
+            let primary = app.buttons["OnboardingPrimary"]
+            XCTAssertTrue(primary.waitForExistence(timeout: 5))
+            primary.clickWhenHittable()
+            sleep(1)
+        }
+        XCTAssertTrue(app.descendants(matching: .any)["Typing method"].waitForExistence(timeout: 5))
+
+        let picker = app.popUpButtons["OnboardingBackendPicker"]
+        guard picker.waitForExistence(timeout: 5) else {
+            return XCTFail("backend picker missing from onboarding")
+        }
+        picker.clickWhenHittable()
+        let native = app.menuItems["Native input method (IME)"]
+        guard native.waitForExistence(timeout: 5) else {
+            return XCTFail("native backend option missing")
+        }
+        native.clickWhenHittable()
+
+        // Step 2 has no Accessibility grant; stepping back must not reveal one
+        // for the native backend either.
+        app.buttons["Back"].clickWhenHittable()
+        let grant = app.buttons["Grant Accessibility Access"]
+        let deadline = Date().addingTimeInterval(5)
+        while grant.exists, Date() < deadline {
+            usleep(100_000)
+        }
+        XCTAssertFalse(grant.exists, "native onboarding must not offer an Accessibility grant")
+    }
+
     func testOnboardingTypingMethodStepHasPickers() {
         launchApp()
         XCTAssertTrue(app.descendants(matching: .any)["Welcome"].waitForExistence(timeout: 5))

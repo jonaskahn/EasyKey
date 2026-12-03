@@ -81,7 +81,7 @@ struct SettingsShell: View {
         case .smartSwitch:
             SmartSwitchSettingsView(settingsStore: settingsStore, coordinator: coordinator)
         case .behavior:
-            BehaviorSettingsView(settingsStore: settingsStore)
+            BehaviorSettingsView(settingsStore: settingsStore, coordinator: coordinator)
         case .system:
             SystemSettingsView(settingsStore: settingsStore, coordinator: coordinator)
                 .id(coordinator.systemHealthNavigationRevision)

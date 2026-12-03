@@ -44,7 +44,8 @@ final class AppCoordinator: ObservableObject {
             ),
             smartSwitchStore: SmartSwitchStore(fileURL: directory.appendingPathComponent("smart-switch.json")),
             clipboardServices: clipboard,
-            translationDependencies: translationDependencies
+            translationDependencies: translationDependencies,
+            inputMethodManager: UITestInputMethodManager.make()
         )
     }
 
@@ -60,8 +61,13 @@ final class AppCoordinator: ObservableObject {
     let updateService: UpdateService
     let clipboard: ClipboardServices
     let translation: AppTranslationRuntime
+    let inputMethodManager: InputMethodManager
 
     @Published var keyboardHealth: KeyboardService.Health = .stopped
+    @Published internal(set) var inputCapabilities: InputCapabilities
+    /// Last backend the user explicitly requested; lets settings observation
+    /// avoid enqueuing the same transition twice.
+    var requestedBackend: InputBackend?
     @Published var keyboardPaused = false
     @Published var currentApplicationName = ""
     @Published var currentAppSmartSwitchStatus = ""
@@ -95,7 +101,8 @@ final class AppCoordinator: ObservableObject {
         updateService: UpdateService? = nil,
         clipboardServices: ClipboardServices? = nil,
         translationDependencies: AppTranslationRuntime.Dependencies? = nil,
-        clipboardLifecycle: ClipboardLifecycleManaging? = nil
+        clipboardLifecycle: ClipboardLifecycleManaging? = nil,
+        inputMethodManager: InputMethodManager? = nil
     ) {
         let settingsStore = settingsStore ?? SettingsStore()
         let localization = localization ?? .shared
@@ -134,9 +141,16 @@ final class AppCoordinator: ObservableObject {
             localization: localization
         )
         self.clipboardLifecycle = clipboardLifecycle ?? clipboard
+        let backend = settingsStore.settings.system.inputBackend
+        self.inputMethodManager = inputMethodManager ?? InputMethodManager(initialBackend: backend)
+        inputCapabilities = InputCapabilities(
+            backend: backend,
+            nativeSourceSelected: self.inputMethodManager.currentCapabilities.nativeSourceSelected
+        )
         currentApplicationName = localization.string(.smartSwitchNoActiveApp)
         currentAppSmartSwitchStatus = localization.string(.smartSwitchOff)
         configureKeyboardService()
+        configureInputMethodManager()
         configureStatusItemController()
         configureWorkspaceObserver()
         self.keyboardService.update(macros: self.macroStore.macros)
@@ -219,6 +233,8 @@ final class AppCoordinator: ObservableObject {
             updateService.start()
         }
         handleApplicationActivation(NSWorkspace.shared.frontmostApplication)
+        inputMethodManager.start()
+        applyCapabilities()
         keyboardService.start()
         translation.start()
         clipboardOptionsSetting = settingsStore.settings.clipboard
@@ -263,6 +279,7 @@ final class AppCoordinator: ObservableObject {
 
     func awaitShutdown() async {
         await stopTask?.value
+        await inputMethodManager.awaitShutdown()
     }
 
     func showLogs() {
@@ -296,7 +313,25 @@ final class AppCoordinator: ObservableObject {
     }
 
     func requestAccessibilityPermission() {
+        guard inputCapabilities.allowsAccessibilityFeatures else {
+            AppLog.info(.app, "Accessibility permission request ignored in native IME mode")
+            return
+        }
         keyboardService.requestAccessibilityPermission()
+    }
+
+    /// Serialized backend switch. The manager owns file/TIS ordering; the
+    /// coordinator only mirrors saved preferences and capabilities.
+    func setInputBackend(_ backend: InputBackend) async {
+        guard backend != requestedBackend else { return }
+        requestedBackend = backend
+        // Suppress legacy capabilities and persist the choice before any file
+        // or TIS work, so a failure can never fall back to the event tap.
+        applyCapabilities(for: backend)
+        settingsStore.update { $0.system.inputBackend = backend }
+        await settingsStore.saveNow()
+        inputMethodManager.selectBackend(backend)
+        await inputMethodManager.awaitShutdown()
     }
 
     func setLanguage(_ language: InputLanguage) {
@@ -324,6 +359,7 @@ final class AppCoordinator: ObservableObject {
     }
 
     func restartKeyboardService() {
+        guard inputCapabilities.allowsAccessibilityFeatures else { return }
         AppLog.info(.app, "Restarting keyboard service paused=\(keyboardPaused)")
         let wasPaused = keyboardPaused
         keyboardService.stop()
@@ -370,12 +406,21 @@ final class AppCoordinator: ObservableObject {
         smartSwitchController.clearPreferences()
     }
 
+    var inputStatusTitle: String {
+        guard !inputCapabilities.allowsAccessibilityFeatures else {
+            return statusItemController.menuBarStateTitle(
+                for: settingsStore.settings.input.language,
+                keyboardHealth: keyboardHealth,
+                keyboardPaused: keyboardPaused
+            )
+        }
+        return inputMethodManager.setupState == .selected
+            ? localization.string(.statusNativeSelected)
+            : localization.string(.statusNativeSelectSource)
+    }
+
     var menuBarStateTitle: String {
-        statusItemController.menuBarStateTitle(
-            for: settingsStore.settings.input.language,
-            keyboardHealth: keyboardHealth,
-            keyboardPaused: keyboardPaused
-        )
+        inputStatusTitle
     }
 
     var currentExternalApplicationBundleIdentifier: String? {

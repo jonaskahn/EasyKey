@@ -352,8 +352,16 @@ final class KitCoverageGapTests: XCTestCase {
 
     func testRefreshPermission_WhenNotPaused_StartsIfPermitted() {
         let service = KeyboardService(settings: .defaults)
+        service.start()
         service.refreshPermission()
         XCTAssertNotEqual(service.health, .stopped)
+    }
+
+    func testRefreshPermission_AfterStop_DoesNotQueryAccessibility() {
+        let service = KeyboardService(settings: .defaults)
+        service.stop()
+        service.refreshPermission()
+        XCTAssertEqual(service.health, .stopped)
     }
 
     func testSetCmdCDoublePressHandler_DoesNotCrash() {

@@ -10,6 +10,26 @@ enum StatusMenuBuilder {
         var currentApplicationName: String
         var currentAppSmartSwitchStatus: String
         var keyboardPaused: Bool
+        /// False in native IME mode: pause/restart act on the legacy tap.
+        var accessibilityFeaturesAvailable: Bool = true
+
+        init(
+            language: InputLanguage,
+            inputMethod: InputMethod,
+            encoding: EncodingTable,
+            currentApplicationName: String,
+            currentAppSmartSwitchStatus: String,
+            keyboardPaused: Bool,
+            accessibilityFeaturesAvailable: Bool = true
+        ) {
+            self.language = language
+            self.inputMethod = inputMethod
+            self.encoding = encoding
+            self.currentApplicationName = currentApplicationName
+            self.currentAppSmartSwitchStatus = currentAppSmartSwitchStatus
+            self.keyboardPaused = keyboardPaused
+            self.accessibilityFeaturesAvailable = accessibilityFeaturesAvailable
+        }
     }
 
     static func makeMenu(
@@ -71,6 +91,10 @@ enum StatusMenuBuilder {
         smartSwitchItem.isEnabled = false
         smartSwitchItem.image = systemImage(named: "app.badge")
         menu.addItem(smartSwitchItem)
+        guard snapshot.accessibilityFeaturesAvailable else {
+            menu.addItem(.separator())
+            return
+        }
         menu.addItem(menuItem(
             title: snapshot.keyboardPaused
                 ? localization.string(.menuResumeKeyboard)

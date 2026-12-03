@@ -7,6 +7,12 @@ import SwiftUI
 /// Composition container for the clipboard feature. Builds and wires the history
 /// model, monitor, panel, hotkey, and action coordinator so `AppCoordinator`
 /// stays a thin composition root. Owns no business rules of its own.
+/// Mutable paste permission shared with the action coordinator's delayed
+/// callback, so a backend switch during the paste delay is observed.
+final class PasteGate {
+    var allowsPaste = true
+}
+
 @MainActor
 final class ClipboardServices: ObservableObject {
     let model: ClipboardHistoryModel
@@ -22,6 +28,8 @@ final class ClipboardServices: ObservableObject {
     private let frontmostProvider: () -> NSRunningApplication?
     private var options: ClipboardOptions
     private let localization: LocalizationStore
+    private var capabilities = InputCapabilities(backend: .accessibility)
+    private let pasteGate: PasteGate
 
     /// Set by the coordinator so the panel footer can open settings.
     var openSettings: () -> Void = {}
@@ -58,23 +66,10 @@ final class ClipboardServices: ObservableObject {
             thumbnailLoader?.remove(references: references)
         }
         let presenter = ClipboardPanelPresenter(localization: localization)
-        let action = ClipboardActionCoordinator(
-            writeEntry: { [weak writer] entry in
-                guard let writer else { throw PasteboardWriteError.unavailableRepresentation }
-                try writer.copy(entry)
-            },
-            closePanel: { [weak presenter] in presenter?.close() },
-            reactivatePrevious: { [weak presenter] in
-                guard let application = presenter?.previousApplication, !application.isTerminated else { return false }
-                return application.activate(options: [])
-            },
-            synthesizePaste: { ClipboardServices.synthesizePaste() },
-            isTargetFocused: { [weak presenter] in
-                guard let target = presenter?.previousApplication, !target.isTerminated else { return false }
-                return NSWorkspace.shared.frontmostApplication?.processIdentifier == target.processIdentifier
-            },
-            pasteDelay: .milliseconds(120)
-        )
+        let pasteGate = PasteGate()
+        self.pasteGate = pasteGate
+        let action = Self.makeAction(presenter: presenter, writer: writer, pasteGate: pasteGate)
+
         let monitor = ClipboardMonitor(
             reader: reader ?? SystemPasteboardReader(),
             suppressor: suppressor,
@@ -109,6 +104,34 @@ final class ClipboardServices: ObservableObject {
         activationRelay = { [weak self] in self?.onWillActivate?() }
 
         configurePanelContent()
+    }
+
+    private static func makeAction(
+        presenter: ClipboardPanelPresenter,
+        writer: PasteboardWriter,
+        pasteGate: PasteGate
+    ) -> ClipboardActionCoordinator {
+        ClipboardActionCoordinator(
+            writeEntry: { [weak writer] entry in
+                guard let writer else { throw PasteboardWriteError.unavailableRepresentation }
+                try writer.copy(entry)
+            },
+            closePanel: { [weak presenter] in presenter?.close() },
+            reactivatePrevious: { [weak presenter] in
+                guard let application = presenter?.previousApplication, !application.isTerminated else { return false }
+                return application.activate(options: [])
+            },
+            synthesizePaste: { ClipboardServices.synthesizePaste() },
+            isTargetFocused: { [weak presenter] in
+                guard let target = presenter?.previousApplication, !target.isTerminated else { return false }
+                return NSWorkspace.shared.frontmostApplication?.processIdentifier == target.processIdentifier
+            },
+            pasteDelay: .milliseconds(120),
+            isPasteAvailable: {
+                // Checked twice: capabilities and the live input source.
+                pasteGate.allowsPaste && !EasyKeyInputSourceStatus.isEasyKeySelected()
+            }
+        )
     }
 
     private func configurePanelContent() {
@@ -148,6 +171,9 @@ final class ClipboardServices: ObservableObject {
         let captureChanged = options.isCaptureEnabled != self.options.isCaptureEnabled
         self.options = options
         model.apply(options)
+        model.applyEffectiveSelectionAction(
+            capabilities.allowsSyntheticPaste ? options.selectionAction : .copyOnly
+        )
         monitor.apply(options)
         if captureChanged {
             if options.isCaptureEnabled {
@@ -159,6 +185,25 @@ final class ClipboardServices: ObservableObject {
         }
         if shortcutChanged {
             hotkeyConflict = !hotKey.apply(options.shortcut)
+        }
+    }
+
+    /// Applies backend capabilities. Clipboard capture, history and its Carbon
+    /// shortcut stay permission-free; only paste synthesis is removed, and the
+    /// saved selection action is never overwritten.
+    func applyCapabilities(_ capabilities: InputCapabilities) {
+        guard capabilities != self.capabilities else { return }
+        self.capabilities = capabilities
+        let allowsPaste = capabilities.allowsSyntheticPaste
+        pasteGate.allowsPaste = allowsPaste
+        action.setPasteAvailable(allowsPaste)
+        model.applyEffectiveSelectionAction(allowsPaste ? options.selectionAction : .copyOnly)
+        if !allowsPaste {
+            action.cancelPendingPaste()
+            if presenter.isShown {
+                presenter.close()
+                configurePanelContent()
+            }
         }
     }
 
@@ -189,10 +234,14 @@ final class ClipboardServices: ObservableObject {
         }
     }
 
-    /// Posts Command-V when Accessibility is available.
+    /// Posts Command-V when Accessibility is available. Callers must have
+    /// checked capabilities first; this guards the last step so native mode can
+    /// never reach `AXIsProcessTrusted`.
     @discardableResult
     static func synthesizePaste() -> Bool {
-        guard AXIsProcessTrusted() else { return false }
+        guard !EasyKeyInputSourceStatus.isEasyKeySelected(),
+              AXIsProcessTrusted()
+        else { return false }
         let source = CGEventSource(stateID: .privateState)
         let vKey: CGKeyCode = 9
         guard let down = CGEvent(keyboardEventSource: source, virtualKey: vKey, keyDown: true),

@@ -21,6 +21,10 @@ final class TranslationSettingsModel: ObservableObject {
     @Published private(set) var shortcutRegistrationState: TranslationHotKeyRegistrationState
     @Published private(set) var lastCredentialErrorProvider: TranslationProviderID?
     @Published private(set) var modelCatalogStates: [TranslationProviderID: ModelCatalogState] = [:]
+    /// Whether the capture shortcut and double-Cmd-C can be active under the
+    /// current backend and input source. Published so the view reacts to OS
+    /// source changes rather than only to saved preferences.
+    @Published internal(set) var captureShortcutsAvailable = true
 
     let platformCapability: TranslationPlatformCapability
     private let settingsStore: SettingsStore

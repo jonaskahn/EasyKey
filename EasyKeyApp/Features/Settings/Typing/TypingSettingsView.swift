@@ -11,6 +11,33 @@ struct TypingSettingsView: View {
     var body: some View {
         Form {
             Section {
+                Picker(selection: Binding(
+                    get: { settingsStore.settings.system.inputBackend },
+                    set: { backend in
+                        Task { await coordinator.setInputBackend(backend) }
+                    }
+                )) {
+                    ForEach(InputBackend.allCases, id: \.self) { backend in
+                        Text(localization.string(backend == .accessibility ? .backendAccessibility : .backendNative))
+                            .tag(backend)
+                    }
+                } label: {
+                    SettingsControlLabel(
+                        title: localization.string(.backendTitle),
+                        description: localization.string(.backendDescription)
+                    )
+                }
+                .disabled(coordinator.inputMethodManager.isTransitioning)
+                .accessibilityIdentifier("InputBackendPicker")
+
+                if settingsStore.settings.system.inputBackend == .nativeIME {
+                    NativeInputMethodSetupView(coordinator: coordinator)
+                }
+            } header: {
+                Text(localization.string(.backendTitle))
+            }
+
+            Section {
                 Picker(selection: setting(\.input.language)) {
                     ForEach(InputLanguage.allCases, id: \.self) { language in
                         Text(localization.displayName(for: language)).tag(language)
@@ -33,9 +60,10 @@ struct TypingSettingsView: View {
                 }
                 ShortcutRecorder(
                     label: localization.string(.typingSwitchLanguage),
-                    description: localization.string(.typingSwitchLanguageDescription),
+                    description: shortcutDescription(.typingSwitchLanguageDescription),
                     shortcut: setting(\.input.switchShortcut)
                 )
+                .disabled(!coordinator.inputCapabilities.allowsAccessibilityFeatures)
             } header: {
                 Text(localization.string(.typingActiveInput))
             }
@@ -109,9 +137,10 @@ struct TypingSettingsView: View {
                 )
                 ShortcutRecorder(
                     label: localization.string(.typingRestoreWordShortcut),
-                    description: localization.string(.typingRestoreWordShortcutDescription),
+                    description: shortcutDescription(.typingRestoreWordShortcutDescription),
                     shortcut: setting(\.typing.restoreWordShortcut)
                 )
+                .disabled(!coordinator.inputCapabilities.allowsAccessibilityFeatures)
             }
             .toggleStyle(.switch)
         }
@@ -120,6 +149,14 @@ struct TypingSettingsView: View {
 
     private func setting<T>(_ keyPath: WritableKeyPath<EasyKeySettings, T>) -> Binding<T> {
         settingsStore.binding(keyPath)
+    }
+
+    /// Shortcut descriptions double as the disabled explanation in IME mode.
+    private func shortcutDescription(_ key: L10nKey) -> String {
+        guard !coordinator.inputCapabilities.allowsAccessibilityFeatures else {
+            return localization.string(key)
+        }
+        return localization.string(key) + " " + localization.string(.backendUnavailableReason)
     }
 
     private func settingToggle(_ title: L10nKey, description: L10nKey, isOn: Binding<Bool>) -> some View {

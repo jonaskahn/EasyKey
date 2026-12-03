@@ -163,6 +163,9 @@ final class KeyboardServiceIntegrationTests: XCTestCase {
 
     func testHandleTapEvent_TapDisabledByTimeout_RecoversAndDegradesHealth() {
         let service = KeyboardService(settings: .defaults)
+        // Recovery only re-queries permission for a service that was started;
+        // a never-started service must stay inert.
+        service.start()
 
         guard let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: true)
         else { XCTFail("tapTimeout event"); return }

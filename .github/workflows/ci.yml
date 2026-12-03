@@ -138,6 +138,11 @@ jobs:
               -only-testing:EasyKeyTests/SettingsRepositoryMigrationTests
               -only-testing:EasyKeyTests/UpdateServiceTestModeTests
               -only-testing:EasyKeyTests/KeySynthesizerEventOrderingTests
+              -only-testing:EasyKeyTests/InputMethodSessionTests
+              -only-testing:EasyKeyTests/InputMethodControllerTests
+              -only-testing:EasyKeyTests/InputMethodSettingsReaderTests
+              -only-testing:EasyKeyTests/InputMethodManagerTests
+              -only-testing:EasyKeyTests/KeyboardServiceNativeGateTests
           - shard: unit-2
             filter: >-
               -only-testing:EasyKeyTests/AppLogicCoverageTests

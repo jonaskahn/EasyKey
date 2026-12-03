@@ -21,6 +21,58 @@ final class AppCoordinatorWiringTests: XCTestCase {
         coordinator = nil
     }
 
+    func testNativeCapabilitiesDisableLegacyFeaturesWithoutTouchingPermission() {
+        let native = InputCapabilities(backend: .nativeIME)
+        coordinator.applyCapabilitiesToServices(native)
+
+        XCTAssertFalse(coordinator.inputCapabilities.allowsAccessibilityFeatures)
+        XCTAssertEqual(coordinator.keyboardService.health, .stopped)
+        XCTAssertFalse(coordinator.clipboard.action.allowsPaste)
+        XCTAssertEqual(coordinator.clipboard.model.currentSelectionAction, .copyOnly)
+        XCTAssertEqual(coordinator.translation.settingsModel.captureShortcutsAvailable, false)
+        XCTAssertFalse(coordinator.inputCapabilities.allowsSyntheticPaste)
+    }
+
+    func testNativeCapabilitiesPreserveSavedClipboardPreference() {
+        coordinator.settingsStore.update { $0.clipboard.selectionAction = .pasteImmediately }
+        coordinator.applyCapabilitiesToServices(InputCapabilities(backend: .nativeIME))
+        XCTAssertEqual(coordinator.clipboard.model.currentSelectionAction, .copyOnly)
+        XCTAssertEqual(
+            coordinator.settingsStore.settings.clipboard.selectionAction,
+            .pasteImmediately,
+            "the saved preference is never overwritten by the effective restriction"
+        )
+    }
+
+    func testSwitchingBackRestoresSavedClipboardActionAndCapture() {
+        coordinator.settingsStore.update { $0.clipboard.selectionAction = .pasteImmediately }
+        coordinator.applyCapabilitiesToServices(InputCapabilities(backend: .nativeIME))
+        coordinator.applyCapabilitiesToServices(InputCapabilities(backend: .accessibility))
+
+        XCTAssertEqual(coordinator.clipboard.model.currentSelectionAction, .pasteImmediately)
+        XCTAssertTrue(coordinator.inputCapabilities.allowsAccessibilityFeatures)
+    }
+
+    func testNativePermissionRequestDoesNotPrompt() {
+        coordinator.applyCapabilitiesToServices(InputCapabilities(backend: .nativeIME))
+        let before = coordinator.keyboardHealth
+        coordinator.requestAccessibilityPermission()
+        XCTAssertEqual(coordinator.keyboardHealth, before)
+    }
+
+    func testNativeStatusTitleNeverReportsAccessibilityFailure() {
+        coordinator.applyCapabilitiesToServices(InputCapabilities(backend: .nativeIME))
+        let title = coordinator.inputStatusTitle
+        XCTAssertFalse(title.lowercased().contains("permission"))
+        XCTAssertFalse(title.isEmpty)
+    }
+
+    func testNativeMenuSnapshotHidesLegacyControls() {
+        coordinator.applyCapabilitiesToServices(InputCapabilities(backend: .nativeIME))
+        let snapshot = coordinator.statusItemController.menuSnapshotProvider?()
+        XCTAssertEqual(snapshot?.accessibilityFeaturesAvailable, false)
+    }
+
     func testConfigureKeyboardService_HealthHandlerUpdatesPublishedState() {
         coordinator.keyboardService.healthHandler?(.active)
         XCTAssertEqual(coordinator.keyboardHealth, .active)

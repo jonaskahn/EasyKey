@@ -1,0 +1,115 @@
+import EasyEngineCore
+import XCTest
+
+@MainActor
+final class InputMethodSettingsReaderTests: XCTestCase {
+    private var directory: URL!
+
+    override func setUp() {
+        super.setUp()
+        directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("InputMethodSettingsReaderTests-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(at: directory)
+        super.tearDown()
+    }
+
+    private var settingsURL: URL {
+        directory.appendingPathComponent("settings.json")
+    }
+
+    private func write(_ settings: EasyKeySettings) throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        try encoder.encode(settings).write(to: settingsURL, options: .atomic)
+    }
+
+    func testInitialSnapshotReadsExistingFile() throws {
+        var settings = EasyKeySettings.defaults
+        settings.input.encoding = .tcvn3
+        try write(settings)
+        let reader = InputMethodSettingsReader(fileURL: settingsURL)
+        XCTAssertEqual(reader.settings.input.encoding, .tcvn3)
+    }
+
+    func testAtomicReplacementPublishesChange() async throws {
+        var settings = EasyKeySettings.defaults
+        try write(settings)
+        let reader = InputMethodSettingsReader(fileURL: settingsURL)
+        reader.start()
+        defer { reader.stop() }
+
+        settings.input.encoding = .vniWindows
+        try write(settings)
+        // The directory watcher fires on the next run-loop turn.
+        let deadline = Date().addingTimeInterval(2)
+        while reader.settings.input.encoding != .vniWindows, Date() < deadline {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        XCTAssertEqual(reader.settings.input.encoding, .vniWindows)
+    }
+
+    func testMalformedReplacementRetainsLastValidSnapshot() throws {
+        var settings = EasyKeySettings.defaults
+        settings.input.encoding = .cp1258
+        try write(settings)
+        let reader = InputMethodSettingsReader(fileURL: settingsURL)
+        try Data("not json".utf8).write(to: settingsURL, options: .atomic)
+        reader.reload()
+        XCTAssertEqual(reader.settings.input.encoding, .cp1258)
+    }
+
+    func testFutureSchemaRetainsLastValidSnapshot() throws {
+        var settings = EasyKeySettings.defaults
+        settings.input.encoding = .tcvn3
+        try write(settings)
+        let reader = InputMethodSettingsReader(fileURL: settingsURL)
+
+        var future = EasyKeySettings.defaults
+        future.schemaVersion = EasyKeySettings.currentSchemaVersion + 1
+        future.input.encoding = .vniWindows
+        try write(future)
+        reader.reload()
+        XCTAssertEqual(reader.settings.input.encoding, .tcvn3)
+    }
+
+    func testMissingFileUsesDefaultsThenKeepsSnapshot() throws {
+        let reader = InputMethodSettingsReader(fileURL: settingsURL)
+        XCTAssertEqual(reader.settings, .defaults)
+
+        var settings = EasyKeySettings.defaults
+        settings.input.encoding = .cp1258
+        try write(settings)
+        reader.reload()
+        try FileManager.default.removeItem(at: settingsURL)
+        reader.reload()
+        XCTAssertEqual(reader.settings.input.encoding, .cp1258)
+    }
+
+    func testStopPreventsFurtherDelivery() async throws {
+        var settings = EasyKeySettings.defaults
+        try write(settings)
+        let reader = InputMethodSettingsReader(fileURL: settingsURL)
+        var deliveries = 0
+        reader.onChange = { _ in deliveries += 1 }
+        reader.start()
+        reader.stop()
+
+        settings.input.encoding = .vniWindows
+        try write(settings)
+        try await Task.sleep(nanoseconds: 150_000_000)
+        XCTAssertEqual(deliveries, 0)
+        XCTAssertEqual(reader.settings.input.encoding, .unicode)
+    }
+
+    func testBackendPreferenceRoundTrips() throws {
+        var settings = EasyKeySettings.defaults
+        settings.system.inputBackend = .nativeIME
+        try write(settings)
+        let reader = InputMethodSettingsReader(fileURL: settingsURL)
+        XCTAssertEqual(reader.settings.system.inputBackend, .nativeIME)
+    }
+}

@@ -28,6 +28,7 @@ final class StatusMenuActionTarget: NSObject {
     }
 
     @objc func toggleKeyboardPause(_: Any?) {
+        guard coordinator?.inputCapabilities.allowsAccessibilityFeatures == true else { return }
         coordinator?.keyboardService.togglePause()
     }
 

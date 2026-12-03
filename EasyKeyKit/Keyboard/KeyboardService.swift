@@ -1,10 +1,16 @@
 import AppKit
 import ApplicationServices
+import Carbon.HIToolbox
 import CoreGraphics
 import EasyEngineCore
 import Foundation
 
 /// Public facade for the keyboard event tap, Vietnamese engine pipeline, and diagnostics.
+///
+/// The service is the legacy Accessibility backend. It never runs while the
+/// saved backend is `nativeIME` or while EasyKey's InputMethodKit source is
+/// selected, and it checks both conditions before any Accessibility query,
+/// focus inspection, or tap installation.
 @MainActor
 public final class KeyboardService {
     public enum Health: String, Equatable, Sendable {
@@ -31,6 +37,37 @@ public final class KeyboardService {
         public let callbackDurationNanoseconds: UInt64
     }
 
+    /// Injectable seams for the Accessibility, input-source, and tap calls so
+    /// the native-backend gate can be proven to make zero of them.
+    public struct Collaborators {
+        public var isAccessibilityTrusted: () -> Bool
+        public var requestAccessibilityPrompt: () -> Void
+        public var isNativeInputSourceSelected: () -> Bool
+        /// Nil means “use the service's own event tap / source observer”.
+        public var installTap: (() -> Bool)?
+        public var tearDownTap: (() -> Void)?
+        public var startInputSourceObservation: ((@escaping @MainActor () -> Void) -> Void)?
+        public var stopInputSourceObservation: (() -> Void)?
+
+        public init(
+            isAccessibilityTrusted: @escaping () -> Bool,
+            requestAccessibilityPrompt: @escaping () -> Void,
+            isNativeInputSourceSelected: @escaping () -> Bool,
+            installTap: (() -> Bool)? = nil,
+            tearDownTap: (() -> Void)? = nil,
+            startInputSourceObservation: ((@escaping @MainActor () -> Void) -> Void)? = nil,
+            stopInputSourceObservation: (() -> Void)? = nil
+        ) {
+            self.isAccessibilityTrusted = isAccessibilityTrusted
+            self.requestAccessibilityPrompt = requestAccessibilityPrompt
+            self.isNativeInputSourceSelected = isNativeInputSourceSelected
+            self.installTap = installTap
+            self.tearDownTap = tearDownTap
+            self.startInputSourceObservation = startInputSourceObservation
+            self.stopInputSourceObservation = stopInputSourceObservation
+        }
+    }
+
     public static let defaultEmergencyPauseShortcut = Shortcut(
         keyCode: 35,
         modifiers: [.control, .option, .command]
@@ -51,14 +88,26 @@ public final class KeyboardService {
     private let eventTap: KeyboardEventTap
     private let pipeline: KeyboardInputPipeline
     private let diagnosticsRecorder = KeyboardDiagnosticsRecorder()
+    private let collaborators: Collaborators
 
     private var didRequestAccessibilityPrompt = false
     private var isPaused = false
     private var desiredState: DesiredServiceState = .stopped
+    private var settingsBackend: InputBackend
+    /// Cached on the main actor: TIS is not safe to query from the event-tap
+    /// callback thread, and a per-keystroke query would be wasteful.
+    private var nativeSourceSelected = false
+    private var isObservingInputSource = false
 
-    public init(settings: EasyKeySettings = .defaults) {
+    public convenience init(settings: EasyKeySettings = .defaults) {
+        self.init(settings: settings, collaborators: .production())
+    }
+
+    public init(settings: EasyKeySettings, collaborators: Collaborators) {
         eventTap = KeyboardEventTap(eventMask: KeyboardInputPipeline.makeEventMask())
+        self.collaborators = collaborators
         pipeline = KeyboardInputPipeline(settings: settings)
+        settingsBackend = settings.system.inputBackend
         eventTap.bind(to: self)
         pipeline.onTogglePause = { [weak self] in self?.togglePause() }
         pipeline.onLanguageToggleRequested = { [weak self] language in
@@ -70,8 +119,21 @@ public final class KeyboardService {
         eventTap.tearDown()
     }
 
+    /// True when the legacy pipeline must not run: the saved backend is the
+    /// native input method, or EasyKey's source is currently selected. Uses the
+    /// cached source state so the tap callback never queries TIS.
+    public var isSuppressedByNativeInputMethod: Bool {
+        settingsBackend == .nativeIME || nativeSourceSelected
+    }
+
+    /// Re-reads the selected input source. Main-actor only.
+    func refreshNativeSourceState() {
+        nativeSourceSelected = collaborators.isNativeInputSourceSelected()
+    }
+
     public func start() {
         AppLog.info(.keyboard, "KeyboardService start requested")
+        refreshNativeSourceState()
         if desiredState != .paused {
             desiredState = .running
         }
@@ -83,6 +145,11 @@ public final class KeyboardService {
                 self?.handleSystemWake()
             }
         )
+        guard !isSuppressedByNativeInputMethod else {
+            suppressForNativeInputMethod()
+            return
+        }
+        startInputSourceObservationIfNeeded()
         refreshInputSource()
         setActiveApplication(NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
         startIfPermitted()
@@ -91,12 +158,18 @@ public final class KeyboardService {
     public func stop() {
         AppLog.info(.keyboard, "KeyboardService stop requested")
         desiredState = .stopped
-        eventTap.tearDown()
+        stopInputSourceObservationIfNeeded()
+        tearDownEventTap()
         setHealth(.stopped)
     }
 
     public func requestAccessibilityPermission() {
-        guard !AXIsProcessTrusted() else {
+        refreshNativeSourceState()
+        guard !isSuppressedByNativeInputMethod else {
+            suppressForNativeInputMethod()
+            return
+        }
+        guard !collaborators.isAccessibilityTrusted() else {
             startIfPermitted()
             return
         }
@@ -104,14 +177,19 @@ public final class KeyboardService {
         setHealth(.requestingPermission)
         AppLog.notice(.keyboard, "Requesting Accessibility permission")
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
-        let promptKey = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-        AXIsProcessTrustedWithOptions([promptKey: true] as CFDictionary)
+        collaborators.requestAccessibilityPrompt()
     }
 
     public func refreshPermission() {
-        guard AXIsProcessTrusted() else {
+        guard desiredState != .stopped else { return }
+        refreshNativeSourceState()
+        guard !isSuppressedByNativeInputMethod else {
+            suppressForNativeInputMethod()
+            return
+        }
+        guard collaborators.isAccessibilityTrusted() else {
             AppLog.notice(.keyboard, "Accessibility not trusted — event tap torn down")
-            eventTap.tearDown()
+            tearDownEventTap()
             setHealth(.requestingPermission)
             return
         }
@@ -119,8 +197,15 @@ public final class KeyboardService {
     }
 
     public func update(settings: EasyKeySettings) {
+        let backendChanged = settings.system.inputBackend != settingsBackend
+        settingsBackend = settings.system.inputBackend
+        refreshNativeSourceState()
         processingQueue.sync {
             pipeline.update(settings: settings)
+        }
+        guard backendChanged || isSuppressedByNativeInputMethod else { return }
+        if isSuppressedByNativeInputMethod {
+            suppressForNativeInputMethod()
         }
     }
 
@@ -176,12 +261,18 @@ public final class KeyboardService {
     }
 
     public func setPaused(_ paused: Bool) {
+        guard !isSuppressedByNativeInputMethod else {
+            isPaused = paused
+            desiredState = paused ? .paused : .running
+            suppressForNativeInputMethod()
+            return
+        }
         guard paused != isPaused else { return }
         isPaused = paused
         desiredState = paused ? .paused : .running
         AppLog.info(.keyboard, "Keyboard pause=\(paused)")
         if paused {
-            eventTap.tearDown()
+            tearDownEventTap()
             setHealth(.stopped)
         } else {
             startIfPermitted()
@@ -191,7 +282,11 @@ public final class KeyboardService {
 
     private func handleSystemSleep() {
         AppLog.notice(.keyboard, "System sleep — tearing down event tap")
-        eventTap.tearDown()
+        tearDownEventTap()
+        if isSuppressedByNativeInputMethod {
+            setHealth(.stopped)
+            return
+        }
         if desiredState == .running {
             setHealth(.degraded)
         } else {
@@ -201,6 +296,11 @@ public final class KeyboardService {
 
     public func handleSystemWake() {
         AppLog.notice(.keyboard, "System wake — refreshing permission")
+        refreshNativeSourceState()
+        guard !isSuppressedByNativeInputMethod else {
+            suppressForNativeInputMethod()
+            return
+        }
         refreshInputSource()
         startIfPermitted()
     }
@@ -210,7 +310,11 @@ public final class KeyboardService {
             setHealth(.stopped)
             return
         }
-        guard AXIsProcessTrusted() else {
+        guard !isSuppressedByNativeInputMethod else {
+            suppressForNativeInputMethod()
+            return
+        }
+        guard collaborators.isAccessibilityTrusted() else {
             setHealth(.requestingPermission)
             return
         }
@@ -218,7 +322,8 @@ public final class KeyboardService {
             setHealth(.active)
             return
         }
-        if eventTap.install() {
+        let installed = collaborators.installTap?() ?? (eventTap.isInstalled || eventTap.install())
+        if installed {
             setHealth(.active)
         } else {
             AppLog.error(.keyboard, "CGEvent tap install failed")
@@ -227,6 +332,13 @@ public final class KeyboardService {
     }
 
     func handleTapEvent(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
+        // Notification-order guard: a source change can arrive after the tap
+        // installed, so re-check before any pipeline work.
+        if isSuppressedByNativeInputMethod {
+            suppressForNativeInputMethod()
+            return Unmanaged.passUnretained(event)
+        }
+
         let startedAt = DispatchTime.now().uptimeNanoseconds
         let keyCode = KeyboardInputPipeline.keyCode(from: event)
 
@@ -258,10 +370,61 @@ public final class KeyboardService {
     private func recoverTapAfterDisable() {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            eventTap.tearDown()
+            tearDownEventTap()
             setHealth(.degraded)
             refreshPermission()
         }
+    }
+
+    /// Tears the legacy pipeline down and keeps it down while the native
+    /// input method owns typing.
+    private func suppressForNativeInputMethod() {
+        AppLog.info(.keyboard, "Native input method active — legacy service suppressed")
+        stopInputSourceObservationIfNeeded()
+        tearDownEventTap()
+        resetSession()
+        if health != .stopped {
+            setHealth(.stopped)
+        }
+    }
+
+    private func tearDownEventTap() {
+        if let tearDown = collaborators.tearDownTap {
+            tearDown()
+        } else {
+            eventTap.tearDown()
+        }
+    }
+
+    private func startInputSourceObservationIfNeeded() {
+        guard !isObservingInputSource else { return }
+        isObservingInputSource = true
+        let handler: @MainActor () -> Void = { [weak self] in self?.handleInputSourceChange() }
+        if let start = collaborators.startInputSourceObservation {
+            start(handler)
+        } else {
+            KeyboardInputSourceObservation.start(handler: handler)
+        }
+    }
+
+    private func stopInputSourceObservationIfNeeded() {
+        guard isObservingInputSource else { return }
+        isObservingInputSource = false
+        if let stop = collaborators.stopInputSourceObservation {
+            stop()
+        } else {
+            KeyboardInputSourceObservation.stop()
+        }
+    }
+
+    private func handleInputSourceChange() {
+        refreshNativeSourceState()
+        guard isSuppressedByNativeInputMethod else {
+            refreshInputSource()
+            refreshPermission()
+            return
+        }
+        suppressForNativeInputMethod()
     }
 
     private func record(
@@ -285,5 +448,22 @@ public final class KeyboardService {
         }
         health = newValue
         healthHandler?(newValue)
+    }
+}
+
+public extension KeyboardService.Collaborators {
+    /// Production wiring: real Accessibility and TIS calls; tap install and
+    /// source observation stay on the service's own objects.
+    static func production() -> Self {
+        Self(
+            isAccessibilityTrusted: { AXIsProcessTrusted() },
+            requestAccessibilityPrompt: {
+                let promptKey = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+                AXIsProcessTrustedWithOptions([promptKey: true] as CFDictionary)
+            },
+            isNativeInputSourceSelected: {
+                KeyboardInputSourceInspector.isCurrentInputSourceEasyKey()
+            }
+        )
     }
 }

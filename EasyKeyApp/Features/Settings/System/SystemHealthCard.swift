@@ -7,6 +7,10 @@ struct SystemHealthCard: View {
     @ObservedObject var coordinator: AppCoordinator
     @ObservedObject private var localization = LocalizationStore.shared
 
+    private var isNative: Bool {
+        !coordinator.inputCapabilities.allowsAccessibilityFeatures
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: symbol)
@@ -22,7 +26,11 @@ struct SystemHealthCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, 6)
 
-                if coordinator.keyboardHealth == .requestingPermission {
+                if isNative {
+                    Button(localization.string(.nativeSetupOpenKeyboard)) { openKeyboardSettings() }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                } else if coordinator.keyboardHealth == .requestingPermission {
                     Button(localization.string(.onboardingGrantAccessibility)) { coordinator.requestAccessibilityPermission() }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.large)
@@ -45,6 +53,9 @@ struct SystemHealthCard: View {
     }
 
     private var title: String {
+        if isNative {
+            return coordinator.inputStatusTitle
+        }
         if coordinator.keyboardPaused {
             return localization.string(.healthPaused)
         }
@@ -58,6 +69,9 @@ struct SystemHealthCard: View {
     }
 
     private var detail: String {
+        if isNative {
+            return localization.string(.nativeSetupExplanation)
+        }
         if coordinator.keyboardPaused {
             return localization.string(.healthPausedDetail)
         }
@@ -72,10 +86,27 @@ struct SystemHealthCard: View {
     }
 
     private var symbol: String {
-        coordinator.keyboardHealth == .active && !coordinator.keyboardPaused ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
+        if isNative {
+            return coordinator.inputMethodManager.setupState == .selected
+                ? "checkmark.circle.fill"
+                : "exclamationmark.triangle.fill"
+        }
+        return coordinator.keyboardHealth == .active && !coordinator.keyboardPaused
+            ? "checkmark.circle.fill"
+            : "exclamationmark.triangle.fill"
     }
 
     private var color: Color {
-        coordinator.keyboardHealth == .active && !coordinator.keyboardPaused ? .green : (coordinator.keyboardPaused ? .orange : .red)
+        if isNative {
+            return coordinator.inputMethodManager.setupState == .selected ? .green : .orange
+        }
+        return coordinator.keyboardHealth == .active && !coordinator.keyboardPaused
+            ? .green
+            : (coordinator.keyboardPaused ? .orange : .red)
+    }
+
+    private func openKeyboardSettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") else { return }
+        NSWorkspace.shared.open(url)
     }
 }

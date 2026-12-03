@@ -519,6 +519,56 @@ final class AppTranslationRuntimeTests: XCTestCase {
 
     private var makeCurrentRuntime: AppTranslationRuntime?
 
+    func testNativeCapabilitiesUnregisterCaptureAndClearDoubleCmdC() {
+        var doubleCmdCEvents: [(Int, Bool)] = []
+        let runtime = makeRuntime()
+        runtime.isSourceQuery = { false }
+        runtime.onDoubleCmdCChange = { window, enabled in doubleCmdCEvents.append((window, enabled)) }
+        runtime.start()
+        let registrationsBefore = registrar.registerCount
+
+        runtime.applyCapabilities(InputCapabilities(backend: .nativeIME))
+
+        XCTAssertEqual(registrar.registerCount, registrationsBefore, "native mode must not register a capture shortcut")
+        XCTAssertNil(registrar.handler)
+        XCTAssertEqual(runtime.settingsModel.captureShortcutsAvailable, false)
+        XCTAssertEqual(doubleCmdCEvents.last?.1, false)
+        XCTAssertEqual(runtime.hotKeyRegistrationState, .unregistered)
+    }
+
+    func testShortcutAndActivationCallbacksCannotCaptureInNativeMode() {
+        let runtime = makeRuntime()
+        runtime.isSourceQuery = { false }
+        runtime.start()
+        let registrationsBefore = registrar.registerCount
+        runtime.applyCapabilities(InputCapabilities(backend: .nativeIME))
+
+        runtime.settingsModel.setShortcut(Shortcut(keyCode: 6, modifiers: [.command]))
+        runtime.settingsModel.setCmdCDoublePressEnabled(true)
+        runtime.activateFromDoubleCmdC()
+
+        XCTAssertEqual(registrar.registerCount, registrationsBefore)
+        XCTAssertEqual(capture.captureCount, 0, "no selected-text capture in native mode")
+    }
+
+    func testLiveNativeSourceDisablesCaptureEvenInAccessibilityMode() {
+        let runtime = makeRuntime()
+        runtime.isSourceQuery = { true }
+        runtime.start()
+        XCTAssertEqual(runtime.settingsModel.captureShortcutsAvailable, false)
+        XCTAssertNil(registrar.handler)
+    }
+
+    func testManualTranslationRemainsAvailableInNativeMode() {
+        let runtime = makeRuntime()
+        runtime.isSourceQuery = { false }
+        runtime.start()
+        runtime.applyCapabilities(InputCapabilities(backend: .nativeIME))
+        XCTAssertEqual(runtime.settingsModel.isEnabled, true)
+        XCTAssertEqual(runtime.settingsModel.showInMenuPopover, true)
+        XCTAssertEqual(runtime.settingsModel.preferredProvider, .apple)
+    }
+
     private func makeRuntime(
         disclosurePrompt: TranslationDisclosureController.Prompt? = { _ in true }
     ) -> AppTranslationRuntime {

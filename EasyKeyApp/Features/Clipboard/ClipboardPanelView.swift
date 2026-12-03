@@ -134,7 +134,10 @@ struct ClipboardPanelView: View {
     }
 
     @ViewBuilder private func contextMenu(for entry: ClipboardEntry) -> some View {
-        Button(localization.string(.clipboardActionPaste)) { actions.primary(entry) }
+        Button(model.currentSelectionAction == .copyOnly
+            ? localization.string(.clipboardActionCopy)
+            : localization.string(.clipboardActionPaste)
+        ) { actions.primary(entry) }
         Button(localization.string(.clipboardActionCopy)) { actions.copy(entry) }
         Button(entry.isPinned ? localization.string(.clipboardActionUnpin) : localization.string(.clipboardActionPin)) {
             actions.togglePin(entry)
@@ -157,9 +160,12 @@ struct ClipboardPanelView: View {
 
     private var footer: some View {
         HStack {
-            Text(localization.string(.clipboardHint))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Text(model.currentSelectionAction == .copyOnly
+                ? localization.string(.clipboardHintCopyOnly)
+                : localization.string(.clipboardHint)
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
             Spacer()
             Button(localization.string(.clipboardActionSettings)) { actions.openSettings() }
                 .buttonStyle(.link)
