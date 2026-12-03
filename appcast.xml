@@ -3,6 +3,14 @@
     <channel>
         <title>EasyKey Updates</title>
         <item>
+            <title>Version 0.2.1</title>
+            <pubDate>Thu, 03 Dec 2026 09:53:54 +0000</pubDate>
+            <sparkle:version>17</sparkle:version>
+            <sparkle:shortVersionString>0.2.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/jonaskahn/EasyKey/releases/download/v0.2.1/EasyKey-0.2.1-universal.dmg" length="7324812" type="application/octet-stream" sparkle:edSignature="Wso+HWgBVuTfogo+6HhYXUHA1+wZuvVAY62BTO9Ct0/rKSUkUbbm95rofDjX2okCmwqlo2aKpLu3ddZFNemFCQ==" />
+        </item>
+        <item>
             <title>Version 0.2.0</title>
             <pubDate>Thu, 03 Dec 2026 08:44:02 +0000</pubDate>
             <sparkle:version>16</sparkle:version>
