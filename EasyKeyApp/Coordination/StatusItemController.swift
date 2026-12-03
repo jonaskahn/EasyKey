@@ -110,9 +110,7 @@ final class StatusItemController {
     private var lastIconImage: NSImage?
 
     /// Inputs that determine the rendered status-bar icon. Used to skip
-    /// redundant redraws when nothing visible changed. `isNative` keeps the
-    /// native and legacy images from colliding in the cache when a stopped
-    /// keyboard service renders the same asset name in both modes.
+    /// redundant redraws when nothing visible changed.
     private struct StatusIconKey: Equatable {
         var style: SystemOptions.MenuBarIconStyle
         var language: InputLanguage
@@ -121,7 +119,6 @@ final class StatusItemController {
         var grayIcon: Bool
         var scale: SystemOptions.MenuBarIconScale
         var appearanceName: String
-        var isNative: Bool
     }
 
     /// Test seam: substitutes the popover close action so dismissal can be
@@ -294,8 +291,7 @@ final class StatusItemController {
     func update(
         settings: EasyKeySettings,
         keyboardHealth: KeyboardService.Health,
-        keyboardPaused: Bool,
-        nativeStatusTitle: String? = nil
+        keyboardPaused: Bool
     ) {
         guard let button = statusItem?.button else { return }
         let language = settings.input.language
@@ -303,57 +299,40 @@ final class StatusItemController {
         let scale = settings.system.menuBarIconScale.factor
 
         let appearance = button.effectiveAppearance
-        let isNative = nativeStatusTitle != nil
         let iconKey = StatusIconKey(
             style: settings.system.menuBarIconStyle,
             language: language,
-            health: isNative ? .stopped : keyboardHealth,
-            paused: !isNative && keyboardPaused,
+            health: keyboardHealth,
+            paused: keyboardPaused,
             grayIcon: grayIcon,
             scale: settings.system.menuBarIconScale,
-            appearanceName: appearance.name.rawValue,
-            isNative: isNative
+            appearanceName: appearance.name.rawValue
         )
         if iconKey == lastIconKey {
             if let cached = lastIconImage, button.image !== cached {
                 button.image = cached
             }
-            if isNative {
-                // The label depends on the title and language only, so it must
-                // be refreshed even on the image-cache early return.
-                applyNativeAccessibilityLabel(nativeStatusTitle ?? "", language: language, button: button)
-            }
             return
         }
         lastIconKey = iconKey
-        guard let nativeStatusTitle else {
-            button.image = legacyImage(LegacyIconInputs(
-                settings: settings,
-                health: keyboardHealth,
-                paused: keyboardPaused,
-                language: language,
-                grayIcon: grayIcon,
-                scale: scale,
-                appearance: appearance
-            ))
-            button.contentTintColor = nil
-            button.setAccessibilityLabel(
-                localization.format(.a11yMenuBarState, menuBarStateTitle(
-                    for: language,
-                    keyboardHealth: keyboardHealth,
-                    keyboardPaused: keyboardPaused
-                ))
-            )
-            lastIconImage = button.image
-            return
-        }
-        applyNativeStatus(
-            nativeStatusTitle,
+        button.image = legacyImage(LegacyIconInputs(
+            settings: settings,
+            health: keyboardHealth,
+            paused: keyboardPaused,
             language: language,
-            button: button,
-            appearance: appearance,
-            scale: scale
+            grayIcon: grayIcon,
+            scale: scale,
+            appearance: appearance
+        ))
+        button.contentTintColor = nil
+        button.setAccessibilityLabel(
+            localization.format(.a11yMenuBarState, menuBarStateTitle(
+                for: language,
+                keyboardHealth: keyboardHealth,
+                keyboardPaused: keyboardPaused
+            ))
         )
+        lastIconImage = button.image
     }
 
     private struct LegacyIconInputs {
@@ -403,33 +382,6 @@ final class StatusItemController {
         return image
     }
 
-    /// Native IME mode always shows the shared rectangular monochrome logo,
-    /// overriding the configurable legacy styles and the gray-icon option.
-    private func applyNativeStatus(
-        _ title: String,
-        language: InputLanguage,
-        button: NSStatusBarButton,
-        appearance _: NSAppearance,
-        scale: CGFloat
-    ) {
-        // `appearance` stays in the signature so both modes render from the
-        // same call site; the native template is colored by the system.
-        let image = StatusItemIconRenderer.nativeInputSourceImage(scale: scale)
-        button.image = image
-        button.contentTintColor = nil
-        applyNativeAccessibilityLabel(title, language: language, button: button)
-        lastIconImage = image
-    }
-
-    private func applyNativeAccessibilityLabel(
-        _ title: String,
-        language: InputLanguage,
-        button: NSStatusBarButton
-    ) {
-        let combined = title + " " + localization.displayName(for: language)
-        button.setAccessibilityLabel(localization.format(.a11yMenuBarState, combined))
-    }
-
     func menuBarStateTitle(
         for language: InputLanguage,
         keyboardHealth: KeyboardService.Health,
@@ -459,15 +411,10 @@ final class StatusItemController {
         statusPopover?.performClose(nil)
         statusItem = nil
         statusPopover = nil
-        // Reinstalling must draw from scratch rather than reuse a stale image.
+        // Reinstalling must redraw, including the accessibility label that the
+        // image-cache early return skips.
         lastIconKey = nil
         lastIconImage = nil
-    }
-
-    /// Test seam: the live status-bar button, so tests can assert the drawn
-    /// image and accessibility label.
-    var statusButton: NSStatusBarButton? {
-        statusItem?.button
     }
 
     private func popoverView(coordinator: AppCoordinator) -> some View {

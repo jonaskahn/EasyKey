@@ -36,13 +36,10 @@ struct SystemSettingsView: View {
                 settingToggle(.systemShowDockIcon, description: .systemShowDockIconDescription, isOn: setting(\.system.showDockIcon))
                 settingToggle(
                     .systemGrayMenuIcon,
-                    description: coordinator.inputCapabilities.allowsAccessibilityFeatures
-                        ? L10nKey.systemGrayMenuIconDescription
-                        : .backendUnavailableReason,
+                    description: .systemGrayMenuIconDescription,
                     isOn: setting(\.system.grayMenuIcon)
                 )
                 .accessibilityIdentifier("SystemGrayMenuIconToggle")
-                .disabled(!coordinator.inputCapabilities.allowsAccessibilityFeatures)
 
                 Picker(localization.string(.systemMenuBarIconStyle), selection: setting(\.system.menuBarIconStyle)) {
                     ForEach(SystemOptions.MenuBarIconStyle.allCases, id: \.self) { style in
@@ -50,7 +47,6 @@ struct SystemSettingsView: View {
                     }
                 }
                 .accessibilityIdentifier("SystemMenuBarIconStylePicker")
-                .disabled(!coordinator.inputCapabilities.allowsAccessibilityFeatures)
 
                 Picker(localization.string(.systemMenuBarIconScale), selection: setting(\.system.menuBarIconScale)) {
                     ForEach(SystemOptions.MenuBarIconScale.allCases, id: \.self) { scale in

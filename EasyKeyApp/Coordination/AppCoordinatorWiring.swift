@@ -348,8 +348,7 @@ extension AppCoordinator {
         statusItemController.update(
             settings: settings,
             keyboardHealth: keyboardHealth,
-            keyboardPaused: keyboardPaused,
-            nativeStatusTitle: inputCapabilities.allowsAccessibilityFeatures ? nil : inputStatusTitle
+            keyboardPaused: keyboardPaused
         )
     }
 }

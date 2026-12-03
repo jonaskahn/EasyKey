@@ -302,17 +302,16 @@ final class SettingsInteractionTests: XCTestCase {
         XCTAssertTrue(app.buttons["AddApplications-ignored"].isEnabled, "the ignored list stays editable")
 
         navigate(to: "system")
-        XCTAssertFalse(app.switches["SystemGrayMenuIconToggle"].isEnabled)
-        XCTAssertFalse(app.popUpButtons["SystemMenuBarIconStylePicker"].isEnabled)
+        // The app's own status icon keeps the user's style/gray choices in
+        // native mode; only the Input Source badge belongs to the system.
+        XCTAssertTrue(app.switches["SystemGrayMenuIconToggle"].isEnabled)
+        XCTAssertTrue(app.popUpButtons["SystemMenuBarIconStylePicker"].isEnabled)
         XCTAssertTrue(app.popUpButtons["SystemMenuBarIconScalePicker"].isEnabled)
 
         // Switching back restores every control and keeps the seeded macro.
         navigate(to: "typing")
         switchToAccessibilityBackend()
         XCTAssertTrue(recordButton("TypingSwitchLanguageRecorder").isEnabled)
-        navigate(to: "system")
-        XCTAssertTrue(app.switches["SystemGrayMenuIconToggle"].isEnabled)
-        XCTAssertTrue(app.popUpButtons["SystemMenuBarIconStylePicker"].isEnabled)
         navigate(to: "macros")
         XCTAssertTrue(app.switches["MacrosEnableToggle"].isEnabled)
         XCTAssertTrue(app.checkBoxes["MacroRegistryToggle-zz"].isEnabled)

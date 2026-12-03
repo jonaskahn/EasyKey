@@ -1792,7 +1792,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				EFEA623AF60B9BAE68F0A29F /* AppIcon.icns in Resources */,
 				EFEA624AF60B9BAE68F0A29F /* EasyKeyInputSourceTemplate.pdf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
