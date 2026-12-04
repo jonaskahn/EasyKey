@@ -68,7 +68,11 @@ let line = CTLineCreateWithAttributedString(NSAttributedString(string: "Vi", att
     NSAttributedString.Key(kCTFontAttributeName as String): font,
 ]))
 let letters = CGMutablePath()
-for run in CTLineGetGlyphRuns(line) as! [CTRun] {
+guard let runs = CTLineGetGlyphRuns(line) as? [CTRun] else {
+    fatalError("Could not read input-source glyph outlines")
+}
+
+for run in runs {
     let count = CTRunGetGlyphCount(run)
     var glyphs = [CGGlyph](repeating: 0, count: count)
     var positions = [CGPoint](repeating: .zero, count: count)
@@ -104,4 +108,33 @@ context.addPath(inputMark)
 context.fillPath()
 context.endPDFPage()
 context.closePDF()
-print("Generated app-logo template SVG and Vi input-source PDF")
+
+/// Text Input Services documents TIFF as its normal source-icon format.
+/// Both representations have the same point size so Retina does not double it.
+let representations = [1, 2].map { scale -> NSBitmapImageRep in
+    guard let bitmap = CGContext(
+        data: nil, width: 20 * scale, height: 16 * scale,
+        bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ) else {
+        fatalError("Could not create input-source bitmap")
+    }
+    bitmap.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
+    bitmap.setFillColor(gray: 0, alpha: 1)
+    bitmap.addPath(inputMark)
+    bitmap.fillPath()
+    guard let image = bitmap.makeImage() else {
+        fatalError("Could not render input-source bitmap")
+    }
+    let representation = NSBitmapImageRep(cgImage: image)
+    representation.size = NSSize(width: 20, height: 16)
+    return representation
+}
+
+guard let tiff = NSBitmapImageRep.representationOfImageReps(in: representations, using: .tiff, properties: [:]) else {
+    fatalError("Could not encode input-source TIFF")
+}
+
+try tiff.write(to: root.appendingPathComponent("EasyKeyApp/Resources/EasyKeyInputSourceTemplate.tiff"))
+print("Generated app-logo template SVG and Vi input-source PDF/TIFF")

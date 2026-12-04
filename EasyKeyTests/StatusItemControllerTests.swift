@@ -437,6 +437,23 @@ final class StatusItemControllerTests: XCTestCase {
         XCTAssertTrue(interior.contains { $0 > 240 })
     }
 
+    func testInputSourceTIFFMatchesVectorBadgeAndNotAppLogo() throws {
+        let url = Bundle.main.bundleURL.appendingPathComponent(
+            "Contents/Library/Input Methods/EasyKeyInputMethod.app/Contents/Resources/EasyKeyInputSourceTemplate.tiff"
+        )
+        let raster = try XCTUnwrap(NSImage(contentsOf: url))
+        let vectorURL = try XCTUnwrap(Bundle.main.url(forResource: "EasyKeyInputSourceTemplate", withExtension: "pdf"))
+        let vector = try XCTUnwrap(NSImage(contentsOf: vectorURL))
+        let logo = try XCTUnwrap(StatusItemIconRenderer.nativeMenuBarImage(scale: 1))
+        let rasterAlpha = try alphaMask(of: raster)
+        let vectorAlpha = try alphaMask(of: vector)
+        let logoAlpha = try alphaMask(of: logo)
+        let meanError = zip(rasterAlpha, vectorAlpha).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) }
+        XCTAssertLessThan(Double(meanError) / Double(rasterAlpha.count), 30, "TIFF must preserve the Vi vector geometry")
+        let differences = zip(rasterAlpha, logoAlpha).filter { abs(Int($0) - Int($1)) > 100 }.count
+        XCTAssertGreaterThan(differences, 300, "the system source badge must not use the app logo")
+    }
+
     private func alphaMask(of image: NSImage) throws -> [UInt8] {
         let bitmap = try XCTUnwrap(NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: 64, pixelsHigh: 64,

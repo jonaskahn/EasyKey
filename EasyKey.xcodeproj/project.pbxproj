@@ -338,7 +338,7 @@
 		047457A090BB41EC63BFD4BD /* InputMethodEventAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 019CC0881BB8D87F869000F6 /* InputMethodEventAdapter.swift */; };
 		EA500C02B2466235B7800D53 /* InputMethodKeyCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CD34C7F5CF7A97FA75C6721 /* InputMethodKeyCode.swift */; };
 		EFEA623AF60B9BAE68F0A29F /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = E700000000000000000000B2 /* AppIcon.icns */; };
-		EFEA624AF60B9BAE68F0A29F /* EasyKeyInputSourceTemplate.pdf in Resources */ = {isa = PBXBuildFile; fileRef = E700000000000000000000D2 /* EasyKeyInputSourceTemplate.pdf */; };
+		EFEA624AF60B9BAE68F0A29F /* EasyKeyInputSourceTemplate.tiff in Resources */ = {isa = PBXBuildFile; fileRef = E700000000000000000000D3 /* EasyKeyInputSourceTemplate.tiff */; };
 		FA3FE9E4B9E0D2F4045B4EA9 /* EasyEngineCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = E9DAB27F89404EF8AAF37788 /* EasyEngineCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		2B44E4696DE85543EC588AE6 /* EasyEngineCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E9DAB27F89404EF8AAF37788 /* EasyEngineCore.framework */; };
 		5633A90A6BECDFDB532D4EA6 /* EasyKeyInputMethod.app in Embed Input Method */ = {isa = PBXBuildFile; fileRef = 503E31311041369A7AC96774 /* EasyKeyInputMethod.app */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
@@ -670,6 +670,7 @@
 		E700000000000000000000B2 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = Resources/AppIcon.icns; sourceTree = "<group>"; };
 		E700000000000000000000C2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E700000000000000000000D2 /* EasyKeyInputSourceTemplate.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = Resources/EasyKeyInputSourceTemplate.pdf; sourceTree = "<group>"; };
+		E700000000000000000000D3 /* EasyKeyInputSourceTemplate.tiff */ = {isa = PBXFileReference; lastKnownFileType = image.tiff; path = Resources/EasyKeyInputSourceTemplate.tiff; sourceTree = "<group>"; };
 		E765CF41215E757AB3F902B3 /* EasyKeySettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EasyKeySettings.swift; sourceTree = "<group>"; };
 		E9DAB27F89404EF8AAF37788 /* EasyEngineCore.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = EasyEngineCore.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		EAA7DF5B9D9CC1EABEE70260 /* VietnameseCharacters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VietnameseCharacters.swift; sourceTree = "<group>"; };
@@ -933,6 +934,7 @@
 				E7000000000000000000000A /* THIRD_PARTY_NOTICES.md */,
 				E700000000000000000000B2 /* AppIcon.icns */,
 				E700000000000000000000D2 /* EasyKeyInputSourceTemplate.pdf */,
+				E700000000000000000000D3 /* EasyKeyInputSourceTemplate.tiff */,
 				E700000000000000000000C2 /* Assets.xcassets */,
 			);
 			path = EasyKeyApp;
@@ -1792,7 +1794,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				EFEA624AF60B9BAE68F0A29F /* EasyKeyInputSourceTemplate.pdf in Resources */,
+				EFEA624AF60B9BAE68F0A29F /* EasyKeyInputSourceTemplate.tiff in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

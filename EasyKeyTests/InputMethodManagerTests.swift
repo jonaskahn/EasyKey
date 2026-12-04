@@ -1,6 +1,8 @@
+import AppKit
 import Carbon.HIToolbox
 import EasyEngineCore
 @testable import EasyKey
+import ImageIO
 import XCTest
 
 /// Exercises the manager's transition ordering with fake TIS, installer, and
@@ -307,8 +309,41 @@ final class InputMethodManagerTests: XCTestCase {
         XCTAssertEqual(plist["TISInputSourceID"] as? String, "one.ifelse.inputmethod.EasyKey")
         XCTAssertEqual(plist["TISIconIsTemplate"] as? Bool, true)
         let iconName = try XCTUnwrap(plist["tsInputMethodIconFileKey"] as? String)
-        XCTAssertEqual(iconName, "EasyKeyInputSourceTemplate.pdf")
-        XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent("EasyKeyApp/Resources/\(iconName)").path))
+        XCTAssertEqual(iconName, "EasyKeyInputSourceTemplate.tiff")
+        let sourceURL = root.appendingPathComponent("EasyKeyApp/Resources/\(iconName)")
+        let bundledURL = Bundle.main.bundleURL.appendingPathComponent(
+            "Contents/Library/Input Methods/EasyKeyInputMethod.app/Contents/Resources/\(iconName)"
+        )
+        XCTAssertEqual(try Data(contentsOf: sourceURL), try Data(contentsOf: bundledURL))
+        let imageSource = try XCTUnwrap(CGImageSourceCreateWithURL(bundledURL as CFURL, nil))
+        XCTAssertEqual(CGImageSourceGetCount(imageSource), 2)
+        let representations = try XCTUnwrap(NSBitmapImageRep.imageReps(withContentsOf: bundledURL))
+        XCTAssertEqual(representations.count, 2)
+        for (index, scale) in [1, 2].enumerated() {
+            let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(imageSource, index, nil))
+            XCTAssertEqual(image.width, 20 * scale)
+            XCTAssertEqual(image.height, 16 * scale)
+            let bitmap = NSBitmapImageRep(cgImage: image)
+            XCTAssertTrue(bitmap.hasAlpha)
+            let representation = try XCTUnwrap(representations[index] as? NSBitmapImageRep)
+            XCTAssertEqual(representation.size.width, 20, accuracy: 0.01)
+            XCTAssertEqual(representation.size.height, 16, accuracy: 0.01)
+            XCTAssertEqual(bitmap.colorAt(x: 0, y: 0)?.alphaComponent, 0)
+            XCTAssertGreaterThan(try XCTUnwrap(bitmap.colorAt(x: scale, y: 8 * scale)).alphaComponent, 0.95)
+            var hasInteriorCutout = false
+            for y in 0 ..< image.height {
+                for x in 0 ..< image.width {
+                    let color = try XCTUnwrap(bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB))
+                    XCTAssertEqual(color.redComponent, 0, accuracy: 0.01)
+                    XCTAssertEqual(color.greenComponent, 0, accuracy: 0.01)
+                    XCTAssertEqual(color.blueComponent, 0, accuracy: 0.01)
+                    if (5 * scale ..< 15 * scale).contains(x), (4 * scale ..< 12 * scale).contains(y), color.alphaComponent < 0.1 {
+                        hasInteriorCutout = true
+                    }
+                }
+            }
+            XCTAssertTrue(hasInteriorCutout, "Vi must be transparent cutouts, not white paint")
+        }
     }
 
     func testInstallerRejectsMissingBundledCopyWithoutFallingBack() {
