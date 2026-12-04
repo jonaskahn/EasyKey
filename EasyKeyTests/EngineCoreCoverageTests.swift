@@ -641,9 +641,22 @@ final class EngineCoreCoverageTests: XCTestCase {
         XCTAssertEqual(repo.settings.schemaVersion, EasyKeySettings.currentSchemaVersion)
     }
 
+    /// The tests below exercise repository behavior that writes on change.
+    /// They must never touch `SettingsRepository.defaultFileURL`: the app-hosted
+    /// test bundle runs inside EasyKey.app, so the default path is the developer's
+    /// real `~/Library/Application Support/EasyKey/settings.json`.
+    @MainActor
+    private func makeScopedRepository() -> SettingsRepository {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ek-repo-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("settings.json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        return SettingsRepository(fileURL: url)
+    }
+
     @MainActor
     func testUpdate_TriggersOnSettingsChange() {
-        let repo = SettingsRepository()
+        let repo = makeScopedRepository()
         var changed = false
         repo.onSettingsChange = { _ in changed = true }
         repo.update { $0.schemaVersion = 99 }
@@ -652,7 +665,7 @@ final class EngineCoreCoverageTests: XCTestCase {
 
     @MainActor
     func testReset_RestoresDefaultsAndSchedulesSave() {
-        let repo = SettingsRepository()
+        let repo = makeScopedRepository()
         repo.update { $0.schemaVersion = 99 }
         repo.reset()
         XCTAssertEqual(repo.settings.schemaVersion, EasyKeySettings.currentSchemaVersion)
@@ -660,7 +673,7 @@ final class EngineCoreCoverageTests: XCTestCase {
 
     @MainActor
     func testExport_WritesToURL() throws {
-        let repo = SettingsRepository()
+        let repo = makeScopedRepository()
         let dest = FileManager.default.temporaryDirectory
             .appendingPathComponent("ek-export-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: dest) }
@@ -670,7 +683,7 @@ final class EngineCoreCoverageTests: XCTestCase {
 
     @MainActor
     func testImport_WithValidSettings_AppliesImported() throws {
-        let repo = SettingsRepository()
+        let repo = makeScopedRepository()
         let importURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("ek-import-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: importURL) }
@@ -687,7 +700,7 @@ final class EngineCoreCoverageTests: XCTestCase {
             .appendingPathComponent("ek-badimport-\(UUID().uuidString).json")
         try "bad json".write(to: url, atomically: true, encoding: .utf8)
         defer { try? FileManager.default.removeItem(at: url) }
-        let repo = SettingsRepository()
+        let repo = makeScopedRepository()
         XCTAssertThrowsError(try repo.import(from: url)) { error in
             if case SettingsRepositoryError.malformedDocument = error {
                 // expected
@@ -704,7 +717,7 @@ final class EngineCoreCoverageTests: XCTestCase {
         let large = Data(repeating: 0x41, count: SettingsRepository.maxImportFileBytes + 1)
         try large.write(to: url)
         defer { try? FileManager.default.removeItem(at: url) }
-        let repo = SettingsRepository()
+        let repo = makeScopedRepository()
         XCTAssertThrowsError(try repo.import(from: url)) { error in
             XCTAssertEqual(error as? SettingsRepositoryError, .importFileTooLarge)
         }

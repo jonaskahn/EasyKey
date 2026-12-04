@@ -74,7 +74,11 @@ final class InputMethodSessionController {
         self.client = client
         session.reset()
         let latest = InputMethodSession.effectiveSettings(settingsReader.settings)
-        if latest.system.inputBackend != .nativeIME {
+        // Only a document that was actually read may say "the host switched
+        // back to Accessibility". A read failure leaves `settings` at its
+        // `.defaults` fallback, and treating that as a real preference made the
+        // IME type nothing at all — the exact symptom of a stale install.
+        if settingsReader.hasLoadedSnapshot, latest.system.inputBackend != .nativeIME {
             // The host switched back to Accessibility while this controller
             // was inactive; stop producing text rather than silently typing
             // through two backends.

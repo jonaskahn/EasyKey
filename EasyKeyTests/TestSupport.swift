@@ -79,8 +79,7 @@ enum TestInputMethodFakes {
             verifySignature: { _ in },
             terminateProcesses: { _ in true },
             isOwnedCopy: { _ in true },
-            installedVersion: { _ in nil },
-            bundledVersion: { _ in "15" }
+            contentFingerprint: { _ in "test-fingerprint" }
         ))
         let selected = MutableBool(sourceSelected)
         let enabled = MutableBool(sourceEnabled)

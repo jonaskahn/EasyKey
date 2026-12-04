@@ -92,14 +92,24 @@ final class InputMethodSettingsReaderTests: XCTestCase {
     func testMissingFileUsesDefaultsThenKeepsSnapshot() throws {
         let reader = InputMethodSettingsReader(fileURL: settingsURL)
         XCTAssertEqual(reader.settings, .defaults)
+        XCTAssertFalse(reader.hasLoadedSnapshot, "the .defaults fallback is not a real document")
 
         var settings = EasyKeySettings.defaults
         settings.input.encoding = .cp1258
         try write(settings)
         reader.reload()
+        XCTAssertTrue(reader.hasLoadedSnapshot)
         try FileManager.default.removeItem(at: settingsURL)
         reader.reload()
         XCTAssertEqual(reader.settings.input.encoding, .cp1258)
+        XCTAssertTrue(reader.hasLoadedSnapshot, "a retained snapshot still counts as loaded")
+    }
+
+    func testMalformedDocumentNeverReportsALoadedSnapshot() throws {
+        try Data("not json".utf8).write(to: settingsURL, options: .atomic)
+        let reader = InputMethodSettingsReader(fileURL: settingsURL)
+        XCTAssertFalse(reader.hasLoadedSnapshot)
+        XCTAssertEqual(reader.settings, .defaults)
     }
 
     func testStopPreventsFurtherDelivery() async throws {

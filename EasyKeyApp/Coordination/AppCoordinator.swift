@@ -221,6 +221,7 @@ final class AppCoordinator: ObservableObject {
         handleApplicationActivation(NSWorkspace.shared.frontmostApplication)
         inputMethodManager.start()
         applyCapabilities()
+        reconcileNativeInputMethod()
         keyboardService.start()
         translation.start()
         clipboardOptionsSetting = settingsStore.settings.clipboard
@@ -318,6 +319,20 @@ final class AppCoordinator: ObservableObject {
         await settingsStore.saveNow()
         inputMethodManager.selectBackend(backend)
         await inputMethodManager.awaitShutdown()
+    }
+
+    /// Repairs the case where the saved backend is native but macOS is not
+    /// typing with EasyKey's source — the state where the Accessibility tap is
+    /// suppressed and the IME never receives a key, so nothing types at all.
+    ///
+    /// Only the saved backend being native is worth acting on. In Accessibility
+    /// mode there is nothing to repair, and running the reconciliation anyway
+    /// would touch the real Text Input Sources of whoever hosts this process —
+    /// including the app-hosted unit-test bundle.
+    func reconcileNativeInputMethod() {
+        guard settingsStore.settings.system.inputBackend == .nativeIME else { return }
+        inputMethodManager.reconcileSavedBackend()
+        inputMethodManager.reconcileNativeSource()
     }
 
     func setLanguage(_ language: InputLanguage) {

@@ -52,8 +52,11 @@ final class InputMethodInstaller {
         var verifySignature: (URL) throws -> Void
         var terminateProcesses: (String) -> Bool
         var isOwnedCopy: (URL) -> Bool
-        var installedVersion: (URL) -> String?
-        var bundledVersion: (URL) -> String?
+        /// Content digest of a bundle's executable + Info.plist. Used instead of
+        /// `CFBundleVersion` so a rebuild that forgot to bump the build number
+        /// still replaces a stale install: a version-only comparison let an old
+        /// IME binary keep running against new settings forever.
+        var contentFingerprint: (URL) -> String?
 
         static func production() -> Dependencies {
             let destination = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
@@ -85,11 +88,8 @@ final class InputMethodInstaller {
                     else { return false }
                     return (try? CodeSignatureValidator.verify(bundleURL: url)) != nil
                 },
-                installedVersion: { url in
-                    Bundle(url: url)?.infoDictionary?["CFBundleVersion"] as? String
-                },
-                bundledVersion: { url in
-                    Bundle(url: url)?.infoDictionary?["CFBundleVersion"] as? String
+                contentFingerprint: { url in
+                    BundleContentFingerprint.digest(of: url)
                 }
             )
         }
@@ -105,17 +105,29 @@ final class InputMethodInstaller {
         dependencies.destinationURL
     }
 
-    var installedVersion: String? {
-        dependencies.installedVersion(dependencies.destinationURL)
+    /// Content digest of the installed copy, or nil when nothing is installed.
+    var installedFingerprint: String? {
+        guard isInstalled else { return nil }
+        return dependencies.contentFingerprint(dependencies.destinationURL)
     }
 
-    var bundledVersion: String? {
+    /// Content digest of the copy shipped inside the app bundle.
+    var bundledFingerprint: String? {
         guard let source = dependencies.bundledBundleURL else { return nil }
-        return dependencies.bundledVersion(source)
+        return dependencies.contentFingerprint(source)
     }
 
     var isInstalled: Bool {
         dependencies.fileManager.fileExists(atPath: dependencies.destinationURL.path)
+    }
+
+    /// True when the installed copy differs from (or is missing relative to) the
+    /// bundled one. Two unreadable fingerprints are treated as "no update" so a
+    /// transient read failure cannot churn the user's input source.
+    var needsUpdate: Bool {
+        guard let bundled = bundledFingerprint else { return false }
+        guard let installed = installedFingerprint else { return true }
+        return installed != bundled
     }
 
     /// Installs or updates the helper, then registers it. Replacement is atomic
@@ -134,7 +146,7 @@ final class InputMethodInstaller {
             guard isOwnedCopy(of: destination) else {
                 throw InputMethodInstallError.destinationConflict
             }
-            needsReplacement = installedVersion != bundledVersion(of: source)
+            needsReplacement = needsUpdate
         } else {
             needsReplacement = true
         }
@@ -144,10 +156,6 @@ final class InputMethodInstaller {
         }
 
         try dependencies.register(destination)
-    }
-
-    private func bundledVersion(of bundleURL: URL) -> String? {
-        dependencies.bundledVersion(bundleURL)
     }
 
     private func isOwnedCopy(of destination: URL) -> Bool {
@@ -162,7 +170,10 @@ final class InputMethodInstaller {
             .deletingLastPathComponent()
             .appendingPathComponent(".EasyKeyInputMethod-backup-\(UUID().uuidString).app", isDirectory: true)
 
-        if isInstalled, !dependencies.terminateProcesses(AppIdentifiers.inputMethod) {
+        // A replaced bundle must not leave the previous binary running: the
+        // loaded process keeps its old image, so the fix in the new copy would
+        // never take effect until the next login.
+        if !dependencies.terminateProcesses(AppIdentifiers.inputMethod) {
             throw InputMethodInstallError.copyFailed("the input method is still running; log out and back in")
         }
 
@@ -193,6 +204,40 @@ final class InputMethodInstaller {
             try? dependencies.fileManager.removeItem(at: stagingURL)
             throw InputMethodInstallError.copyFailed(error.localizedDescription)
         }
+    }
+}
+
+/// Content digest for an input-method bundle: the executable plus Info.plist.
+///
+/// Deliberately excludes `_CodeSignature` and the icon PDF so re-signing or an
+/// icon-only change does not count as a code update; the executable is where
+/// composition behavior lives, and Info.plist carries the TIS registration and
+/// icon keys.
+enum BundleContentFingerprint {
+    static func digest(of bundleURL: URL) -> String? {
+        let executableName =
+            Bundle(url: bundleURL)?.infoDictionary?["CFBundleExecutable"] as? String
+                ?? bundleURL.deletingPathExtension().lastPathComponent
+        var parts: [String] = []
+        for candidate in [
+            bundleURL.appendingPathComponent("Contents/Info.plist"),
+            bundleURL.appendingPathComponent("Contents/MacOS/\(executableName)"),
+        ] {
+            guard let data = try? Data(contentsOf: candidate) else { continue }
+            parts.append("\(candidate.lastPathComponent):\(fnv1a64(data)):\(data.count)")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: "|")
+    }
+
+    /// FNV-1a over the bytes. Stable across launches and platforms (unlike
+    /// `Hasher`, which is seeded per process) and dependency-free.
+    static func fnv1a64(_ data: Data) -> String {
+        var hash: UInt64 = 0xCBF2_9CE4_8422_2325
+        for byte in data {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x0000_0100_0000_01B3
+        }
+        return String(hash, radix: 16)
     }
 }
 

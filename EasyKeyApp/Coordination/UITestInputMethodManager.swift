@@ -19,8 +19,7 @@ enum UITestInputMethodManager {
             verifySignature: { _ in },
             terminateProcesses: { _ in true },
             isOwnedCopy: { _ in true },
-            installedVersion: { _ in nil },
-            bundledVersion: { _ in "15" }
+            contentFingerprint: { _ in "uitest" }
         ))
         return InputMethodManager(
             dependencies: InputMethodManager.Dependencies(

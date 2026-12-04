@@ -229,4 +229,39 @@ final class InputMethodControllerTests: XCTestCase {
         XCTAssertFalse(controller.handle(KeyEvent(kind: .character("v"))))
         XCTAssertEqual(client.text, "")
     }
+
+    /// An unreadable settings file must not be mistaken for "the user switched
+    /// back to Accessibility". Nilling the client here made the IME type
+    /// nothing at all, which is indistinguishable from a broken install.
+    func testUnreadableSettingsFileStillComposes() throws {
+        let directory = temporaryDirectory
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let url = directory.appendingPathComponent("settings.json")
+        let reader = InputMethodSettingsReader(fileURL: url)
+        XCTAssertFalse(reader.hasLoadedSnapshot)
+
+        let controller = InputMethodSessionController(settingsReader: reader)
+        let client = RecordingClient()
+        controller.activate(client: client)
+        for character in "vieejt" {
+            _ = controller.handle(KeyEvent(kind: .character(character)))
+        }
+        controller.deactivate()
+        XCTAssertEqual(client.committed, "việt")
+    }
+
+    /// A document that really does say Accessibility still stops composition.
+    func testSavedAccessibilityBackendStopsComposition() async throws {
+        let directory = temporaryDirectory
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var settings = EasyKeySettings.defaults
+        settings.system.inputBackend = .accessibility
+        let (controller, reader) = try await makeController(settings: settings, in: directory)
+        XCTAssertTrue(reader.hasLoadedSnapshot)
+
+        let client = RecordingClient()
+        controller.activate(client: client)
+        XCTAssertFalse(controller.handle(KeyEvent(kind: .character("v"))))
+        XCTAssertEqual(client.text, "")
+    }
 }

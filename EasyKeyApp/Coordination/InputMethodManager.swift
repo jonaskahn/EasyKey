@@ -35,7 +35,14 @@ final class InputMethodManager: ObservableObject {
         var stopSourceObservation: () -> Void
         var currentBackend: () -> InputBackend
 
-        @MainActor static func production() -> Dependencies {
+        /// Production resolves every collaborator from the live system. The
+        /// saved backend comes from the same settings document the app and the
+        /// IME share; a constant here made `reconcileSavedBackend()` read
+        /// "accessibility" and switch a native-mode user away from the input
+        /// method on every launch.
+        @MainActor static func production(
+            savedBackend: @escaping () -> InputBackend = InputMethodManager.savedBackendFromDisk
+        ) -> Dependencies {
             let identifier = AppIdentifiers.inputMethod
             return Dependencies(
                 installer: InputMethodInstaller(),
@@ -72,7 +79,7 @@ final class InputMethodManager: ObservableObject {
                 stopSourceObservation: {
                     KeyboardInputSourceObservation.stop()
                 },
-                currentBackend: { .accessibility }
+                currentBackend: savedBackend
             )
         }
     }
@@ -123,9 +130,11 @@ final class InputMethodManager: ObservableObject {
         guard !started else { return }
         started = true
         refreshSetupState()
-        if let installedVersion = dependencies.installer.installedVersion,
-           dependencies.installer.isInstalled,
-           installedVersion != bundledVersion {
+        // Repair a stale or missing installed copy. The comparison is over
+        // bundle content, not CFBundleVersion: a rebuild that kept the same
+        // build number otherwise left an old binary running forever, which is
+        // how an IME that no longer composes Vietnamese survived an update.
+        if dependencies.installer.isInstalled, dependencies.installer.needsUpdate {
             enqueue { [weak self] in
                 await self?.updateInstalledCopy()
             }
@@ -135,6 +144,32 @@ final class InputMethodManager: ObservableObject {
             dependencies.startSourceObservation { [weak self] in
                 self?.sourceDidChange()
             }
+        }
+    }
+
+    /// Saved backend is native but the source is not what macOS is typing with.
+    /// Without this the host suppresses the Accessibility tap and the IME types
+    /// nothing, so the user sees "native is selected" and no Vietnamese.
+    var needsNativeSourceReconciliation: Bool {
+        selectedBackend == .nativeIME
+            && dependencies.isSourceInstalled()
+            && !dependencies.isSourceSelected()
+    }
+
+    /// Re-enables and re-selects EasyKey's source when the saved backend is
+    /// native but macOS is typing with something else.
+    ///
+    /// Queued through the same chain as every other transition so it cannot
+    /// interleave with `reconcileSavedBackend()`; whichever runs last wins, and
+    /// both are idempotent when the source is already selected.
+    func reconcileNativeSource() {
+        guard needsNativeSourceReconciliation else { return }
+        enqueue { [weak self] in
+            guard let self, needsNativeSourceReconciliation else { return }
+            _ = dependencies.enableSource()
+            _ = dependencies.selectSource()
+            refreshSetupState()
+            onCapabilitiesChanged?(currentCapabilities)
         }
     }
 
@@ -282,7 +317,15 @@ final class InputMethodManager: ObservableObject {
             setupState = .failed(error.localizedDescription)
             return
         }
+        // Replacing the bundle terminates the running IME, and macOS does not
+        // resume the previous source on its own. Re-enable and re-select so the
+        // user keeps typing Vietnamese without opening System Settings.
+        if selectedBackend == .nativeIME {
+            _ = dependencies.enableSource()
+            _ = dependencies.selectSource()
+        }
         refreshSetupState()
+        onCapabilitiesChanged?(currentCapabilities)
     }
 
     private func sourceDidChange() {
@@ -300,7 +343,15 @@ final class InputMethodManager: ObservableObject {
         }
     }
 
-    private var bundledVersion: String? {
-        dependencies.installer.bundledVersion
+    /// Reads the saved backend from the shared settings document without
+    /// creating a writer. `reconcileSavedBackend()` uses this so a launch can
+    /// tell "native was saved" from the straight-Accessibility default.
+    @MainActor static func savedBackendFromDisk() -> InputBackend {
+        guard let data = try? Data(contentsOf: SettingsRepository.defaultFileURL),
+              let settings = SettingsRepository.decode(data)
+        else {
+            return .accessibility
+        }
+        return settings.system.inputBackend
     }
 }

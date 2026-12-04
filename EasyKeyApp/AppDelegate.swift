@@ -5,8 +5,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var coordinator: AppCoordinator?
 
     func applicationDidFinishLaunching(_: Notification) {
-        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         let isUITesting = ProcessInfo.processInfo.arguments.contains("--uitesting")
+        // Unit tests are hosted by this app bundle. They build their own
+        // coordinators against temporary directories, so launching the real one
+        // here only had side effects: it loaded and then rewrote the developer's
+        // live settings/macro/smart-switch files in Application Support.
+        let isUnitTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        guard isUITesting || !isUnitTestHost else { return }
         guard isUITesting || AppCoordinator.isOnlyInstanceForCurrentUser() else {
             NSApp.terminate(nil)
             return

@@ -5,15 +5,19 @@ import EasyEngineCore
 /// so native/legacy title switching stays readable and each type stays small.
 @MainActor
 enum StatusItemIconRenderer {
-    static func applicationImage() -> NSImage? {
-        guard let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
-              let base = NSImage(contentsOf: url)
-        else { return nil }
-        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
-            base.draw(in: rect)
-            return true
-        }
-        image.isTemplate = false
+    /// Menu-bar mark for native IME mode: the app tile silhouette with the
+    /// monogram knocked out, as a template image so AppKit tints it for light
+    /// and dark menu bars.
+    ///
+    /// Drawn from a purpose-built single-ink SVG rather than the colored
+    /// `AppIcon.icns`: a template tint of full-color art collapses to a grey
+    /// blob. Native mode ignores `menuBarIconStyle`/`grayMenuIcon` by design;
+    /// only the scale applies.
+    static func nativeMenuBarImage(scale: CGFloat) -> NSImage? {
+        guard let base = NSImage(named: "MenuBarAppTile") else { return nil }
+        let image = base.copy() as? NSImage ?? base
+        image.size = NSSize(width: 18 * scale, height: 18 * scale)
+        image.isTemplate = true
         return image
     }
 

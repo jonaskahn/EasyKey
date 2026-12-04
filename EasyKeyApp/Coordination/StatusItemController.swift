@@ -324,7 +324,7 @@ final class StatusItemController {
             return
         }
         lastIconKey = iconKey
-        button.image = nativeMode ? StatusItemIconRenderer.applicationImage() : legacyImage(LegacyIconInputs(
+        button.image = nativeMode ? StatusItemIconRenderer.nativeMenuBarImage(scale: scale) : legacyImage(LegacyIconInputs(
             settings: settings,
             health: keyboardHealth,
             paused: keyboardPaused,

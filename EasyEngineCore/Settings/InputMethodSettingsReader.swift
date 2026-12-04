@@ -16,6 +16,12 @@ public final class InputMethodSettingsReader {
     public private(set) var settings: EasyKeySettings
     public var onChange: ((EasyKeySettings) -> Void)?
 
+    /// True once a real document has been read. `settings` falls back to
+    /// `.defaults` when the file is missing or malformed, and that default says
+    /// `inputBackend = .accessibility` — so callers must not read a fallback as
+    /// "the user switched back to Accessibility".
+    public private(set) var hasLoadedSnapshot = false
+
     private let fileURL: URL
     private let directoryURL: URL
     private var source: DispatchSourceFileSystemObject?
@@ -25,7 +31,9 @@ public final class InputMethodSettingsReader {
     public init(fileURL: URL = SettingsRepository.defaultFileURL) {
         self.fileURL = fileURL
         directoryURL = fileURL.deletingLastPathComponent()
-        settings = Self.loadSnapshot(at: fileURL) ?? .defaults
+        let snapshot = Self.loadSnapshot(at: fileURL)
+        settings = snapshot ?? .defaults
+        hasLoadedSnapshot = snapshot != nil
     }
 
     deinit {
@@ -94,6 +102,7 @@ public final class InputMethodSettingsReader {
     }
 
     private func publish(_ newSettings: EasyKeySettings) {
+        hasLoadedSnapshot = true
         guard newSettings != settings else { return }
         settings = newSettings
         onChange?(newSettings)

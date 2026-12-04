@@ -1,3 +1,4 @@
+import EasyEngineCore
 @testable import EasyKey
 import XCTest
 
@@ -37,9 +38,28 @@ private final class GatedClipboardLifecycle: ClipboardLifecycleManaging {
 
 @MainActor
 final class AppCoordinatorConcurrencyTests: XCTestCase {
+    /// Deliberately avoids `AppCoordinator.makeDefault()`: that builds the
+    /// production root against the real `~/Library/Application Support/EasyKey/`
+    /// stores, which is the developer's live configuration.
     func testAppCoordinatorInitialization_OnMainActor() {
-        let coordinator = AppCoordinator.makeDefault()
+        let (coordinator, tempDirectory) = TestCoordinatorFactory.make()
+        defer { try? FileManager.default.removeItem(at: tempDirectory) }
         XCTAssertNotNil(coordinator.settingsStore)
+    }
+
+    /// `makeDefault()` builds the production composition root, including the
+    /// global settings/macro/smart-switch stores. Assert that shape against a
+    /// throwaway directory instead, so the suite never reads or writes the
+    /// developer's real `~/Library/Application Support/EasyKey/`.
+    func testAppCoordinatorWiresEveryProductionCollaborator() {
+        let (coordinator, tempDirectory) = TestCoordinatorFactory.make()
+        defer { try? FileManager.default.removeItem(at: tempDirectory) }
+
+        XCTAssertNotNil(coordinator.settingsStore)
+        XCTAssertNotNil(coordinator.keyboardService)
+        XCTAssertNotNil(coordinator.inputMethodManager)
+        XCTAssertNotNil(coordinator.statusItemController)
+        XCTAssertEqual(coordinator.settingsStore.settings, EasyKeySettings.defaults)
     }
 
     func testNewStartAwaitsPrecedingStop() async {

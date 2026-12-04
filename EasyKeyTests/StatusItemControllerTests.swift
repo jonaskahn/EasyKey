@@ -392,7 +392,7 @@ final class StatusItemControllerTests: XCTestCase {
         XCTAssertEqual(dismissCount, 1)
     }
 
-    func testUpdate_NativeMode_UsesApplicationImageAndSettingsTooltip() throws {
+    func testUpdate_NativeMode_UsesTemplateImageAndSettingsTooltip() throws {
         let (coordinator, tempDirectory) = TestCoordinatorFactory.make()
         defer { try? FileManager.default.removeItem(at: tempDirectory) }
         controller.install(coordinator: coordinator)
@@ -406,7 +406,8 @@ final class StatusItemControllerTests: XCTestCase {
         )
 
         let button = try XCTUnwrap(controller.statusButton)
-        XCTAssertNotNil(button.image)
+        let image = try XCTUnwrap(button.image)
+        XCTAssertTrue(image.isTemplate, "native mode must let AppKit tint the mark for light/dark")
         XCTAssertNotNil(button.toolTip)
         XCTAssertEqual(button.accessibilityLabel(), localization.string(.a11yOpenEasyKeySettings))
         // Legacy mode clears the tooltip again.
@@ -414,8 +415,36 @@ final class StatusItemControllerTests: XCTestCase {
         XCTAssertNil(button.toolTip)
     }
 
-    func testApplicationImage_RendersFromAppIconResource() {
-        XCTAssertNotNil(StatusItemIconRenderer.applicationImage())
+    func testNativeMenuBarImage_RendersFromTemplateAsset() throws {
+        let image = try XCTUnwrap(StatusItemIconRenderer.nativeMenuBarImage(scale: 1))
+        XCTAssertTrue(image.isTemplate)
+        XCTAssertEqual(image.size.width, 18, accuracy: 0.01)
+        XCTAssertEqual(image.size.height, 18, accuracy: 0.01)
+    }
+
+    func testNativeMenuBarImage_AppliesMenuBarScale() throws {
+        let image = try XCTUnwrap(StatusItemIconRenderer.nativeMenuBarImage(scale: 1.3))
+        XCTAssertEqual(image.size.width, 23.4, accuracy: 0.01)
+        XCTAssertEqual(image.size.height, 23.4, accuracy: 0.01)
+    }
+
+    /// Native mode is the app tile mark; legacy styles must never leak into it.
+    func testUpdate_NativeMode_IgnoresMenuBarStyleAndGrayIcon() throws {
+        let (coordinator, tempDirectory) = TestCoordinatorFactory.make()
+        defer { try? FileManager.default.removeItem(at: tempDirectory) }
+        controller.install(coordinator: coordinator)
+        defer { controller.teardown() }
+
+        var settings = EasyKeySettings.defaults
+        settings.system.menuBarIconStyle = .style3
+        settings.system.grayMenuIcon = false
+        controller.update(settings: settings, keyboardHealth: .active, keyboardPaused: false, nativeMode: true)
+        let styled = try XCTUnwrap(controller.statusButton?.image)
+        XCTAssertTrue(styled.isTemplate)
+
+        settings.system.grayMenuIcon = true
+        controller.update(settings: settings, keyboardHealth: .active, keyboardPaused: false, nativeMode: true)
+        XCTAssertNotNil(controller.statusButton?.image)
     }
 
     func testUpdate_NativeMode_RepeatedUpdateReusesCachedImage() throws {
