@@ -5,9 +5,9 @@ import EasyEngineCore
 /// so native/legacy title switching stays readable and each type stays small.
 @MainActor
 enum StatusItemIconRenderer {
-    /// Menu-bar mark for native IME mode: the app tile silhouette with the
-    /// monogram knocked out, as a template image so AppKit tints it for light
-    /// and dark menu bars.
+    /// Native-mode app launcher: the actual flowing EasyKey monogram cut out
+    /// of its app tile, not the Vi badge used by macOS's input-source menu.
+    /// AppKit tints this template for light and dark menu bars.
     ///
     /// Drawn from a purpose-built single-ink SVG rather than the colored
     /// `AppIcon.icns`: a template tint of full-color art collapses to a grey

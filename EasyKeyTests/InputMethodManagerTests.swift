@@ -244,6 +244,73 @@ final class InputMethodManagerTests: XCTestCase {
         )
     }
 
+    func testIconOnlyUpdateReplacesInstalledCopyAndThenStaysStable() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let source = directory.appendingPathComponent("Source.app")
+        let destination = directory.appendingPathComponent("Installed.app")
+        let contents = source.appendingPathComponent("Contents")
+        try FileManager.default.createDirectory(at: contents.appendingPathComponent("MacOS"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: contents.appendingPathComponent("Resources"), withIntermediateDirectories: true)
+        let plist = try PropertyListSerialization.data(fromPropertyList: [
+            "CFBundleExecutable": "IME",
+            "tsInputMethodIconFileKey": "Source.pdf",
+        ], format: .xml, options: 0)
+        try plist.write(to: contents.appendingPathComponent("Info.plist"))
+        try Data("unchanged executable".utf8).write(to: contents.appendingPathComponent("MacOS/IME"))
+        let icon = contents.appendingPathComponent("Resources/Source.pdf")
+        try Data("old icon".utf8).write(to: icon)
+        try FileManager.default.copyItem(at: source, to: destination)
+        let original = try XCTUnwrap(BundleContentFingerprint.digest(of: source))
+        var terminations = 0
+        let installer = InputMethodInstaller(dependencies: .init(
+            bundledBundleURL: source, destinationURL: destination, fileManager: .default,
+            register: { _ in }, verifySignature: { _ in },
+            terminateProcesses: { _ in terminations += 1; return true },
+            isOwnedCopy: { _ in true }, contentFingerprint: BundleContentFingerprint.digest(of:)
+        ))
+        XCTAssertFalse(installer.needsUpdate)
+        try Data("new icon".utf8).write(to: icon)
+        XCTAssertNotEqual(original, BundleContentFingerprint.digest(of: source))
+        XCTAssertTrue(installer.needsUpdate)
+        try installer.installOrUpdate()
+        XCTAssertEqual(terminations, 1)
+        XCTAssertEqual(try Data(contentsOf: destination.appendingPathComponent("Contents/Resources/Source.pdf")), Data("new icon".utf8))
+        XCTAssertFalse(installer.needsUpdate)
+        try installer.installOrUpdate()
+        XCTAssertEqual(terminations, 1)
+        try Data("unrelated".utf8).write(to: contents.appendingPathComponent("Resources/Other.txt"))
+        XCTAssertFalse(installer.needsUpdate, "unrelated resources must not restart the IME")
+    }
+
+    func testFingerprintWithoutDeclaredIconIgnoresResources() throws {
+        let bundle = FileManager.default.temporaryDirectory.appendingPathComponent("NoIcon-\(UUID().uuidString).app")
+        defer { try? FileManager.default.removeItem(at: bundle) }
+        let contents = bundle.appendingPathComponent("Contents")
+        try FileManager.default.createDirectory(at: contents.appendingPathComponent("MacOS"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: contents.appendingPathComponent("Resources"), withIntermediateDirectories: true)
+        let plist = try PropertyListSerialization.data(fromPropertyList: ["CFBundleExecutable": "IME"], format: .xml, options: 0)
+        try plist.write(to: contents.appendingPathComponent("Info.plist"))
+        try Data("binary".utf8).write(to: contents.appendingPathComponent("MacOS/IME"))
+        let original = try XCTUnwrap(BundleContentFingerprint.digest(of: bundle))
+        try Data("not a declared icon".utf8).write(to: contents.appendingPathComponent("Resources/Other.pdf"))
+        XCTAssertEqual(original, BundleContentFingerprint.digest(of: bundle))
+    }
+
+    func testInputSourcePackagingKeepsVietnameseCategoryAndEasyKeyName() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("EasyKeyInputMethod/Info.plist"))
+        let plist = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        XCTAssertEqual(plist["CFBundleDisplayName"] as? String, "EasyKey")
+        XCTAssertEqual(plist["CFBundleName"] as? String, "EasyKey")
+        XCTAssertEqual(plist["TISIntendedLanguage"] as? String, "vi")
+        XCTAssertEqual(plist["TISInputSourceID"] as? String, "one.ifelse.inputmethod.EasyKey")
+        XCTAssertEqual(plist["TISIconIsTemplate"] as? Bool, true)
+        let iconName = try XCTUnwrap(plist["tsInputMethodIconFileKey"] as? String)
+        XCTAssertEqual(iconName, "EasyKeyInputSourceTemplate.pdf")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent("EasyKeyApp/Resources/\(iconName)").path))
+    }
+
     func testInstallerRejectsMissingBundledCopyWithoutFallingBack() {
         let installer = InputMethodInstaller(dependencies: InputMethodInstaller.Dependencies(
             bundledBundleURL: URL(fileURLWithPath: "/nonexistent/EasyKeyInputMethod.app"),

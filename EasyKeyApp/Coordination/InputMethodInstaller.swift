@@ -52,7 +52,7 @@ final class InputMethodInstaller {
         var verifySignature: (URL) throws -> Void
         var terminateProcesses: (String) -> Bool
         var isOwnedCopy: (URL) -> Bool
-        /// Content digest of a bundle's executable + Info.plist. Used instead of
+        /// Content digest of the executable, Info.plist, and source icon. Used instead of
         /// `CFBundleVersion` so a rebuild that forgot to bump the build number
         /// still replaces a stale install: a version-only comparison let an old
         /// IME binary keep running against new settings forever.
@@ -207,22 +207,28 @@ final class InputMethodInstaller {
     }
 }
 
-/// Content digest for an input-method bundle: the executable plus Info.plist.
-///
-/// Deliberately excludes `_CodeSignature` and the icon PDF so re-signing or an
-/// icon-only change does not count as a code update; the executable is where
-/// composition behavior lives, and Info.plist carries the TIS registration and
-/// icon keys.
+/// Content digest of the executable, registration metadata, and declared icon.
+/// Icon-only updates must reach the installed copy too. Signature metadata and
+/// unrelated resources are excluded so re-signing alone does not cause churn.
 enum BundleContentFingerprint {
     static func digest(of bundleURL: URL) -> String? {
-        let executableName =
-            Bundle(url: bundleURL)?.infoDictionary?["CFBundleExecutable"] as? String
-                ?? bundleURL.deletingPathExtension().lastPathComponent
-        var parts: [String] = []
-        for candidate in [
-            bundleURL.appendingPathComponent("Contents/Info.plist"),
+        let plistURL = bundleURL.appendingPathComponent("Contents/Info.plist")
+        // Read directly: Bundle can cache metadata across a replacement at the
+        // same URL, hiding a newly declared icon or executable name.
+        let info = (try? Data(contentsOf: plistURL)).flatMap {
+            (try? PropertyListSerialization.propertyList(from: $0, format: nil)) as? [String: Any]
+        }
+        let executableName = info?["CFBundleExecutable"] as? String
+            ?? bundleURL.deletingPathExtension().lastPathComponent
+        var candidates = [
+            plistURL,
             bundleURL.appendingPathComponent("Contents/MacOS/\(executableName)"),
-        ] {
+        ]
+        if let iconName = info?["tsInputMethodIconFileKey"] as? String {
+            candidates.append(bundleURL.appendingPathComponent("Contents/Resources/\(iconName)"))
+        }
+        var parts: [String] = []
+        for candidate in candidates {
             guard let data = try? Data(contentsOf: candidate) else { continue }
             parts.append("\(candidate.lastPathComponent):\(fnv1a64(data)):\(data.count)")
         }

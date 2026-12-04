@@ -422,6 +422,37 @@ final class StatusItemControllerTests: XCTestCase {
         XCTAssertEqual(image.size.height, 18, accuracy: 0.01)
     }
 
+    func testNativeLogoAndInputSourceBadgeHaveDistinctAlphaMasks() throws {
+        let logo = try XCTUnwrap(StatusItemIconRenderer.nativeMenuBarImage(scale: 1))
+        let badgeURL = try XCTUnwrap(Bundle.main.url(forResource: "EasyKeyInputSourceTemplate", withExtension: "pdf"))
+        let badge = try XCTUnwrap(NSImage(contentsOf: badgeURL))
+        let logoAlpha = try alphaMask(of: logo)
+        let badgeAlpha = try alphaMask(of: badge)
+        let differences = zip(logoAlpha, badgeAlpha).filter { abs(Int($0) - Int($1)) > 100 }.count
+        XCTAssertGreaterThan(differences, 300, "the app logo must not become the input-source Vi badge")
+        XCTAssertEqual(badgeAlpha[0], 0, "outside corners remain transparent")
+        XCTAssertGreaterThan(badgeAlpha[32 * 64 + 4], 240, "badge body is opaque")
+        let interior = (16 ..< 48).flatMap { y in (16 ..< 48).map { x in badgeAlpha[y * 64 + x] } }
+        XCTAssertTrue(interior.contains { $0 < 10 }, "letters are transparent cutouts, not white paint")
+        XCTAssertTrue(interior.contains { $0 > 240 })
+    }
+
+    private func alphaMask(of image: NSImage) throws -> [UInt8] {
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 64, pixelsHigh: 64,
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+            isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 256, bitsPerPixel: 32
+        ))
+        let context = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: bitmap))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        image.draw(in: NSRect(x: 0, y: 0, width: 64, height: 64))
+        context.flushGraphics()
+        NSGraphicsContext.restoreGraphicsState()
+        let bytes = try XCTUnwrap(bitmap.bitmapData)
+        return (0 ..< 4096).map { bytes[$0 * 4 + 3] }
+    }
+
     func testNativeMenuBarImage_AppliesMenuBarScale() throws {
         let image = try XCTUnwrap(StatusItemIconRenderer.nativeMenuBarImage(scale: 1.3))
         XCTAssertEqual(image.size.width, 23.4, accuracy: 0.01)
